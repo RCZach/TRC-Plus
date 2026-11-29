@@ -489,6 +489,7 @@ function stopLiveLocally(){liveEnabled=false;for(const timer of liveTimers.value
 function rememberGameValues(){gameValues=new Map(roster.players.map(player=>[player.player_id,Object.fromEntries(['attributes','tendencies','badges','vitals','signatures','gear','accessories','appearance','hotzones'].map(cat=>[cat,clone(player[cat]||{})]))]));teamGameValues=new Map(roster.teams.map(team=>[team.team_id,clone(team.coaching?.values||{})]));undoCount=0;redoCount=0;}
 function updateLiveControls(){
  $('trc-sync').disabled=gameBusy||livePending>0||liveTimers.size>0||!gameLoaded||!gameStatus?.connected;
+ $('gameplan-sync').disabled=$('trc-sync').disabled;
  $('game-load').disabled=gameBusy||livePending>0||!gameStatus?.connected;
  $('game-preview').disabled=gameBusy||livePending>0||liveTimers.size>0||!gameLoaded||!gameStatus?.connected;
  $('game-live').textContent=liveEnabled?(livePending||liveTimers.size?'● Live editing ON · Writing…':'● Live editing ON · Stop'):'Start live editing';
@@ -614,6 +615,28 @@ $('trc-sync').onclick=async()=>{
   toast(`Fetched ${source.roster.players.length} matching TRC players. Review skipped names and changes before applying.`);
   gameBusy=false;updateLiveControls();await showGamePreview();
  }catch(error){toast(`TRC sync failed: ${error.message}`,true);}
+ finally{setTrcSyncStatus('');gameBusy=false;updateLiveControls();if(!ready&&gameStatus)updateGameStatus(gameStatus);}
+};
+$('gameplan-sync').onclick=()=>{if(gameBusy||livePending||liveTimers.size||!gameLoaded||!gameStatus?.connected)return;$('gameplan-file').click();};
+$('gameplan-file').onchange=async()=>{
+ const file=$('gameplan-file').files[0];$('gameplan-file').value='';if(!file)return;
+ if(gameBusy||livePending||liveTimers.size||!gameLoaded||!gameStatus?.connected)return;
+ gameBusy=true;updateLiveControls();const snapshot=JSON.stringify(roster);let ready=false;
+ try{
+  if(file.size>16_000_000)throw Error('The game plan export must be smaller than 16 MB.');
+  setTrcSyncStatus('Matching game plans to the loaded roster…');
+  const result=await api('/api/gameplans/stage',{document:JSON.parse(await file.text()),target:roster});
+  if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed during sync. Try again when ready.');
+  // Same as TRC sync: stop automatic writes, stage a batch, and leave Apply as a separate reviewed action.
+  await api('/api/game/live',{enabled:false});stopLiveLocally();
+  if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed during sync. Try again when ready.');
+  roster=result.roster;syncWarnings=result.warnings;syncPreviewRoster=result.sync_roster;gamePlan=null;workspaceNeedsSave=true;
+  for(const id of result.matched_player_ids)dirtyRecords.add(`players:${id}`);
+  for(const team of result.sync_roster.teams)dirtyRecords.add(`teams:${team.team_id}`);
+  setView('players');ready=true;
+  toast(`Staged game plans for ${result.starters.length} teams. Review the changes, then apply. Starters still need to be set in game.`);
+  gameBusy=false;updateLiveControls();await showGamePreview();
+ }catch(error){toast(`Game plan sync failed: ${error.message}`,true);}
  finally{setTrcSyncStatus('');gameBusy=false;updateLiveControls();if(!ready&&gameStatus)updateGameStatus(gameStatus);}
 };
 $('apply-game').onclick=async()=>{

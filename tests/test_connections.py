@@ -701,6 +701,16 @@ def test_import_and_game_api_session_guards_and_no_implicit_save(tmp_path):
             assert json.load(response)['roster']['players'][0]['player_id'] == 'demo-001'
         with post('/api/game/preview', game_document()) as response:
             assert len(json.load(response)['changes']) == 2
+        plans = {'format': 'trc-gameplans', 'version': 1, 'teams': [{'team': session['roster']['teams'][0]['name'], 'lineup': [
+            {'position': 'PG', 'player': session['roster']['players'][0]['name'], 'initiator': True,
+             'play_types_2k27': ['Isolation', '3PT', 'Cutter', 'Mid Range']}], 'strategy': {}}]}
+        with post('/api/gameplans/stage', {'document': plans, 'target': session['roster']}) as response:
+            staged = json.load(response)
+            assert staged['matched_player_ids'] == [session['roster']['players'][0]['player_id']]
+            assert staged['sync_roster']['players'][0]['vitals']['Play Type 2'] == '3PT'
+        with pytest.raises(HTTPError) as denied:
+            post('/api/gameplans/stage', {'document': plans, 'target': session['roster']}, 'wrong')
+        assert denied.value.code == 403
         for path in ('/api/import', '/api/game/load', '/api/game/preview', '/api/game/apply', '/api/game/live', '/api/game/edit', '/api/game/undo', '/api/game/redo', '/api/game/learn-value', '/api/game/capture', '/api/game/compare'):
             with pytest.raises(HTTPError) as denied:
                 post(path, {}, 'wrong')

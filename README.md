@@ -84,6 +84,10 @@ Anyone with Trace can use the read-only player-value endpoint without a token or
 
 NBA 2K27 may keep thousands of NBA and custom players in the same game table. After loading, select **Only show TRC players** to look up matching website names and filter the list without changing any values; select **All players** to return to the full game table. **Sync from TRC** also switches to this filtered view after staging its preview.
 
+### Game plans from the website
+
+Staff can download every team's active game plan from the website's **Game plan readiness** page (`/teams/gameplans/readiness/`, **Download for TRACE (JSON)**). With the custom roster loaded, select **Sync game plans** and choose that file. Trace matches teams and starters by exact full name (as with TRC sync) and stages, for each starter, **Play Type 1-4** and **Play Initiator**, and for each team the **Help Defense**, **Zone Usage Frequency** and **Run Plays Frequency** coaching values when that team's coach record is writable. Nothing is written until you review and select **Apply to game**. Starters are listed in the review warnings but not written: the rotation stays read only until lineup writes are verified for the build, so set each lineup in NBA 2K27. Playbooks and the offense/defense focus menus are not mapped. Players not on that team in the loaded roster, and plans the website flags (empty or traded starters), are reported and skipped rather than guessed.
+
 ### Manual export
 
 1. Start NBA 2K27 normally and load the roster you want to edit. Cheat Engine, a relay, and external memory tools are not required.

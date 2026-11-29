@@ -16,6 +16,7 @@ from .settings import load_settings, save_settings, validate_settings
 from .trc import import_document, merge_trc_with_scope, matched_player_ids, convert_2k25_roster_badges
 from .mappings import expand_profile
 from .website import fetch_export
+from .gameplans import stage_gameplans
 from .paths import resource_root, user_root
 from .updates import UpdateManager
 from .version import VERSION
@@ -104,7 +105,7 @@ def create_server(port: int, data_path: Path, profile_path: Path = DEFAULT_PROFI
             nonlocal roster, connection_settings
             if not self.valid_host() or self.headers.get('X-Editor-Token') != token:
                 return self.reply(403, {'error': 'Invalid editor session. Reload the page.'})
-            if self.path not in ('/api/updates/check', '/api/updates/download', '/api/updates/install', '/api/trc/export', '/api/trc/matches', '/api/roster', '/api/import', '/api/game/settings', '/api/game/load', '/api/game/diagnostics', '/api/game/preview', '/api/game/apply', '/api/game/live', '/api/game/edit', '/api/game/undo', '/api/game/redo', '/api/game/learn-value', '/api/game/capture', '/api/game/compare'):
+            if self.path not in ('/api/updates/check', '/api/updates/download', '/api/updates/install', '/api/trc/export', '/api/trc/matches', '/api/gameplans/stage', '/api/roster', '/api/import', '/api/game/settings', '/api/game/load', '/api/game/diagnostics', '/api/game/preview', '/api/game/apply', '/api/game/live', '/api/game/edit', '/api/game/undo', '/api/game/redo', '/api/game/learn-value', '/api/game/capture', '/api/game/compare'):
                 return self.reply(404, {'error': 'Not found.'})
             try:
                 length = int(self.headers.get('Content-Length', '0'))
@@ -141,6 +142,14 @@ def create_server(port: int, data_path: Path, profile_path: Path = DEFAULT_PROFI
                                 not isinstance(player.get('name'), str) for player in players)):
                         raise RosterError('TRC matching requires valid player names and IDs.')
                     return self.reply(200, {'matched_player_ids': sorted(matched_player_ids(names, players))})
+                if self.path == '/api/gameplans/stage':
+                    merged, scope, warnings, starters = stage_gameplans(document.get('document'), document.get('target'))
+                    if game is not None:
+                        merged = game.profile.canonical_document(merged)
+                        scope = game.profile.canonical_document(scope)
+                    return self.reply(200, {'roster': merged, 'sync_roster': scope, 'warnings': warnings,
+                                            'starters': starters,
+                                            'matched_player_ids': [p['player_id'] for p in scope['players']]})
                 if self.path == '/api/import':
                     if document.get('merge'):
                         source = import_document(document.get('document'))
