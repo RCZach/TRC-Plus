@@ -12,7 +12,7 @@ from trace_app.setter_mappings import SETTER_BUILD, SETTER_FIELDS, verified_sett
 
 
 def setter_game(tmp_path):
-    game = FakeGame(tmp_path, writes=True)
+    game = FakeGame(tmp_path, writes=True, build=SETTER_BUILD.upper())
     game.memory.build = SETTER_BUILD.upper()
     game.expected_build = game.memory.build
     fixtures = json.loads((Path(__file__).parent / 'fixtures' / 'packed_setter_code_2k27.json').read_text())

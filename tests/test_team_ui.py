@@ -5,6 +5,24 @@ import pytest
 
 
 @pytest.mark.skipif(shutil.which('node') is None, reason='Node.js is needed for the frontend check')
+def test_team_display_label_and_renamed_team_fallback():
+    script = r"""
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const source=fs.readFileSync('src/trace_app/ui/app.js','utf8');
+const team={team_id:'t',name:'Philadelphia 76ers',metadata:{team_label_base_name:'Philadelphia 76ers',team_display_name:'1976-77 Philadelphia 76ers'}};
+const context=vm.createContext({roster:{teams:[team]}});
+vm.runInContext(source.slice(source.indexOf('function displayName('),source.indexOf('function isFreeAgent(')),context);
+assert.strictEqual(context.teamName('t'),'1976-77 Philadelphia 76ers');
+assert.strictEqual(context.playerTeamName({team_id:'t'}),'1976-77 Philadelphia 76ers');
+team.name='My Custom Team';
+assert.strictEqual(context.teamName('t'),'My Custom Team');
+assert.strictEqual(context.playerTeamName({team_id:'missing'}),'Unknown team');
+"""
+    result = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='Node.js is needed for the frontend check')
 def test_team_tabs_readouts_search_and_unknowns_do_not_edit_roster():
     script = r"""
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
@@ -21,10 +39,11 @@ const roster={teams:[team],players:[{player_id:'p1',team_id:'t',name:'Alex One',
  {player_id:'other',team_id:'other',name:'Other Team',metadata:{position:'C'}}]};
 const before=JSON.stringify(roster);
 const context=vm.createContext({$:get,element,current:()=>team,roster,view:'teams',category:'rotation',fieldGroup:'',liveEnabled:false,livePending:0});
+vm.runInContext(source.slice(source.indexOf('function displayName('),source.indexOf('function teamName(')),context);
 vm.runInContext(source.slice(source.indexOf('const teamCategories='),source.indexOf('function renderFields(){')),context);
 vm.runInContext(source.slice(source.indexOf('function renderFields(){'),source.indexOf('const display=')),context);
 context.renderInspector();
-assert.deepStrictEqual(get('tabs').children.map(t=>t.text),['Rotation','Coaching Emphasis','Staff']);
+assert.deepStrictEqual(get('tabs').children.map(t=>t.text),['Rotation','Coaching','Staff']);
 assert.strictEqual(get('revert-record').disabled,true);
 assert.strictEqual(get('field-groups').hidden,true);
 const table=get('fields').children.find(child=>child.tag==='table'),body=table.children[1];
@@ -85,7 +104,7 @@ context.gameStatus.connected=false;get('fields').replaceChildren();context.rende
 inputs=get('fields').children.flatMap(row=>row.children).filter(c=>c.tag==='input');assert(inputs.every(input=>input.readOnly&&input.oninput===undefined));
 context.dirtyRecords.add('teams:t');context.categories={};context.idKey=kind=>kind==='players'?'player_id':'team_id';
 vm.runInContext(source.slice(source.indexOf('function changes(){'),source.indexOf('function refreshStatus(){')),context);
-const rows=context.changes();assert.strictEqual(rows.length,1);assert.strictEqual(rows[0].path,'Coaching Emphasis / Help Defense');assert.strictEqual(rows[0].old,50);assert.strictEqual(rows[0].value,51);
+const rows=context.changes();assert.strictEqual(rows.length,1);assert.strictEqual(rows[0].path,'Coaching / Help Defense');assert.strictEqual(rows[0].old,50);assert.strictEqual(rows[0].value,51);
 """
     result = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr

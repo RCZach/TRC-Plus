@@ -15,7 +15,8 @@ from .game import GameConnection
 from .settings import load_settings, save_settings, validate_settings
 from .trc import import_document, merge_trc_with_scope, matched_player_ids, convert_2k25_roster_badges
 from .mappings import expand_profile
-from .website import fetch_export
+from .website import fetch_export_with_gameplans
+from .gameplan import apply_gameplans, validate_gameplans
 from .paths import resource_root, user_root
 from .updates import UpdateManager
 from .version import VERSION
@@ -129,7 +130,8 @@ def create_server(port: int, data_path: Path, profile_path: Path = DEFAULT_PROFI
                     self.server.finish_update()
                     return
                 if self.path == '/api/trc/export':
-                    return self.reply(200, {'roster': fetch_export(document.get('names'))})
+                    trc_roster, gameplans = fetch_export_with_gameplans(document.get('names'))
+                    return self.reply(200, {'roster': trc_roster, 'gameplans': gameplans})
                 if self.path == '/api/trc/matches':
                     names = document.get('source_names')
                     players = document.get('players')
@@ -158,8 +160,18 @@ def create_server(port: int, data_path: Path, profile_path: Path = DEFAULT_PROFI
                         imported = game.profile.canonical_document(imported)
                         if document.get('merge'):
                             sync_roster = game.profile.canonical_document(sync_roster)
+                    applied_plans = []
+                    if document.get('merge') and document.get('gameplans'):
+                        if game is None or not game.identity:
+                            warnings.append('TRC game plans need a loaded game roster; skipped.')
+                        else:
+                            plans = validate_gameplans({'gameplans': document.get('gameplans')})
+                            imported, sync_roster, plan_warnings, applied_plans = apply_gameplans(
+                                plans, imported, sync_roster, game.identity['build'])
+                            warnings.extend(plan_warnings)
                     response = {'roster': imported, 'warnings': warnings}
                     if document.get('merge'):
+                        response['gameplan_team_ids'] = applied_plans
                         response['sync_roster'] = sync_roster
                         response['matched_player_ids'] = sorted(matched_ids)
                     return self.reply(200, response)

@@ -25,6 +25,14 @@ class Field:
     writable: bool = True
     verified_build: str | None = None
     allowed_values: tuple | None = None
+    # Further builds with their own recorded evidence for this exact layout.
+    also_verified_builds: tuple = ()
+
+    def verified_for(self, build):
+        if not self.verified_build:
+            return True
+        build = (build or '').casefold()
+        return build == self.verified_build.casefold() or build in {b.casefold() for b in self.also_verified_builds}
 
     @property
     def size(self):
@@ -101,7 +109,8 @@ class RecordProfile:
                               number(item.get('shift', item.get('startBit', 0))), item.get('kind', 'bits'), item.get('writable', True),
                               item.get('verified_build'), (None if item.get('allow_numeric_ids') else
                               tuple(item['options'].values()) if item.get('options') else
-                              tuple(range(item.get('minimum', 0), item['maximum'] + 1)) if 'maximum' in item else None))
+                              tuple(range(item.get('minimum', 0), item['maximum'] + 1)) if 'maximum' in item else None),
+                              tuple(item.get('also_verified_builds', ())))
                 if field.bits <= 0 or field.shift < 0 or field.offset < 0 or field.offset + field.size > self.stride:
                     raise RosterError(f'{field.name}: field is outside the player record.')
                 key = (category, field.name)
@@ -167,7 +176,7 @@ class RecordProfile:
         for field in self.fields.values():
             if field.kind == 'college_reference':
                 continue  # References are resolved to portable labels by GameConnection.
-            if field.verified_build and (build or '').casefold() != field.verified_build.casefold():
+            if not field.verified_for(build):
                 continue
             value = field.decode(record)
             if field.allowed_values is not None and value not in field.allowed_values:
@@ -185,7 +194,7 @@ class RecordProfile:
                 field = self.fields.get((category, name))
                 # Advanced definitions include caches, IDs and overlapping fields.
                 if (not field or not field.writable or
-                        (field.verified_build and (build or '').casefold() != field.verified_build.casefold())):
+                        not field.verified_for(build)):
                     if category != 'advanced' or value != (field.decode(before) if field else None):
                         warnings.append(f'{name}: no enabled memory mapping; skipped.')
                     continue

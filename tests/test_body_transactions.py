@@ -90,9 +90,9 @@ def game(tmp_path, monkeypatch, model):
         if process.build != BODY_BUILD:
             raise RosterError('Unsupported build')
         return {**model, 'fingerprint': process.model_identity}
-    monkeypatch.setattr('trace_app.game.read_body_model', read_model)
-    result = FakeGame(tmp_path)
+    result = FakeGame(tmp_path, build=BODY_BUILD)
     result.memory = BodyMemory(result.profile)
+    monkeypatch.setattr('trace_app.game.read_body_model', read_model)
     result.records = {'game-0': bytes(result.memory.data[:result.profile.stride])}
     result.body_snapshots = {'game-0': {'pointer': result.memory.child, 'data': bytes(result.memory.body)}}
     result.body_values = {'game-0': decode_body(result.memory.body)}

@@ -8,11 +8,30 @@ import hashlib
 import struct
 
 from .roster import RosterError
-from .team_sections import (TEAM_BUILD, TEAM_STAFF_OFFSET, STAFF_SIZE, COACH_FIELDS,
-                            CODE_PROOFS, verified_team_sections)
+from .team_sections import (TEAM_BUILD, NEW_TEAM_BUILD, TEAM_STAFF_OFFSET, STAFF_SIZE, COACH_FIELDS,
+                            COACH_CHOICE_FIELDS, BUILD_CODE_PROOFS, coach_choice_options, coach_value_recognized,
+                            read_coach_value, write_coach_value, verified_team_sections)
+
+# Builds whose coaching write path is proven. 6AFF76E7 reads its roster through
+# the game's own player count. The count pinned in the connection status catches
+# roster-length changes, so no empty sentinel slot follows its last record.
+COACHING_BUILDS = frozenset({TEAM_BUILD, NEW_TEAM_BUILD})
+COUNTED_ROSTER_BUILDS = frozenset({NEW_TEAM_BUILD})
 
 
-def coaching_value(name, value):
+def coaching_value(name, value, build=None):
+    if name in COACH_CHOICE_FIELDS:
+        options = coach_choice_options(build, name)
+        if not options:
+            raise RosterError(f'{name}: choices are not verified for this game build.')
+        if isinstance(value, str):
+            matches = [code for label, code in options.items() if label.casefold() == value.strip().casefold()]
+            if len(matches) != 1:
+                raise RosterError(f'{name}: "{value}" is not a known choice.')
+            value = matches[0]
+        if type(value) is not int or value not in options.values():
+            raise RosterError(f'{name}: choose one of the listed options.')
+        return value
     if name not in COACH_FIELDS or type(value) is not int or not 0 <= value <= 100:
         raise RosterError('Choose a mapped coaching value from 0 to 100.')
     return value
@@ -30,7 +49,7 @@ def _links_from_records(records, stride):
 
 def _check_links(process, profile, context):
     if ((process.pid, process.created, process.module_base, process.build.casefold()) != context['process'] or
-            process.build.casefold() != TEAM_BUILD or profile.stride != 0x4F8):
+            process.build.casefold() not in COACHING_BUILDS or profile.stride != 0x4F8):
         raise RosterError('Game process or roster layout changed; reload the roster.')
     size = context['links'][-1][0] * profile.stride + 0x80
     raw = process.read(context['base'], size)
@@ -38,14 +57,14 @@ def _check_links(process, profile, context):
                               raw[i*profile.stride+0x78:i*profile.stride+0x80] != body
                               for i, team, body in context['links']):
         raise RosterError('Team or player structure references changed; reload the roster.')
-    if process.read(context['sentinel'], 2) != b'\0\0':
+    if context['sentinel'] is not None and process.read(context['sentinel'], 2) != b'\0\0':
         raise RosterError('The loaded roster length changed; reload the roster.')
 
 
 def _verified_code(process, profile):
     if 'coaching' not in verified_team_sections(process, profile):
         raise RosterError('Coaching code or property mappings changed; reload the roster.')
-    rva, size, digest = CODE_PROOFS['TEAMDATA::SetLineupPlayerByIndex']
+    rva, size, digest = BUILD_CODE_PROOFS[process.build.casefold()]['TEAMDATA::SetLineupPlayerByIndex']
     if hashlib.sha256(process.read(process.module_base + rva, size)).hexdigest() != digest:
         raise RosterError('Team membership code changed; reload the roster.')
 
@@ -100,7 +119,8 @@ def coaching_ownership(process, profile, base, records):
                'module_end': process.module_base + int(process.build.split(':')[1], 16),
                'process': (process.pid, process.created, process.module_base, process.build.casefold()), 'slots': {}}
     last_name = profile.base['Offset Last Name']
-    context['sentinel'] = context['array_end'] + (int(last_name, 0) if isinstance(last_name, str) else last_name)
+    context['sentinel'] = (None if process.build.casefold() in COUNTED_ROSTER_BUILDS else
+                           context['array_end'] + (int(last_name, 0) if isinstance(last_name, str) else last_name))
     _check_links(process, profile, context)
     for pointer in sorted({int.from_bytes(team, 'little') for _, team, _ in links} - {0}):
         if not 0x10000 <= pointer <= 0x7FFFFFFFFFFF - TEAM_STAFF_OFFSET - 256 or pointer % 8:
@@ -143,7 +163,8 @@ def enable_coaching(process, profile, base, records, snapshots, teams):
             raw = _check_target(process, snapshot)
             if raw != snapshot['data']:
                 continue
-            fields = [name for name, offset in COACH_FIELDS.items() if raw[offset] <= 100]
+            fields = [name for name in [*COACH_CHOICE_FIELDS, *COACH_FIELDS]
+                      if name in team['coaching'].get('values', {}) and coach_value_recognized(process.build, raw, name)]
             snapshot['writable_fields'] = fields
             team['coaching']['writable_fields'] = fields
             team['coaching']['read_only'] = not bool(fields)
@@ -168,7 +189,16 @@ def prepare_coaching(process, profile, context, snapshots, changes):
         identity = change.get('team_id')
         if identity not in snapshots or change.get('category') != 'coaching' or 'player_id' in change:
             raise RosterError('This team or coaching field is not mapped to the loaded roster.')
-        coaching_value(change.get('field'), change.get('value'))
+        name, value = change.get('field'), change.get('value')
+        if name in COACH_CHOICE_FIELDS:
+            # Preview and live edits already restricted the value to listed
+            # choices. Undo may restore an earlier unlisted value, so this layer
+            # enforces the native setter's own bound.
+            if (coach_choice_options(process.build, name) is None or type(value) is not int or
+                    not 0 <= value < COACH_CHOICE_FIELDS[name][4]):
+                raise RosterError(f'{name}: value is outside the verified native range.')
+        else:
+            coaching_value(name, value)
         if change['field'] not in snapshots[identity].get('writable_fields', []):
             raise RosterError('This coaching field is read only for the loaded team.')
         grouped.setdefault(identity, []).append(change)
@@ -182,11 +212,11 @@ def prepare_coaching(process, profile, context, snapshots, changes):
         seen = set()
         for change in fields:
             name = change['field']
-            offset = COACH_FIELDS[name]
-            if name in seen or before[offset] != change.get('old') or before[offset] > 100:
+            if (name in seen or read_coach_value(before, name) != change.get('old') or
+                    not coach_value_recognized(process.build, before, name)):
                 raise RosterError('A coaching value changed; reload before applying.')
             seen.add(name)
-            after[offset] = change['value']
+            write_coach_value(after, name, change['value'])
         regions.append({'team_id': identity, 'address': saved['coach_pointer'],
                         'before': before, 'after': bytes(after), 'team_pointer': saved['team_pointer'],
                         'team_signature': saved['team_signature'].hex()})

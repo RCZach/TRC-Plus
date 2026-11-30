@@ -17,12 +17,14 @@ from .mappings import ValueCatalog
 from . import signature_catalog
 from .paths import default_values_path
 from .player_summary import player_summary, read_teams
+from .player_contract import contract_labels
 from .player_body import (read_body, read_body_model, snapshot_body, encode_body,
                           decode_body, body_span, is_body_field, BODY_SIZE, BODY_POINTER, BODY_SCALES)
 from .player_college import (read_college, build_college_catalog, validate_college_catalog, COLLEGE_FIELD)
 from .setter_mappings import SETTER_FIELDS, verified_setter_fields
 from .team_sections import populate_team_sections
-from .team_sections import COACH_FIELDS
+from .team_identity import populate_team_labels
+from .team_sections import COACH_FIELDS, COACH_CHOICE_FIELDS, read_coach_value
 from .coaching import enable_coaching, prepare_coaching, validate_coaching_context, coaching_value
 
 
@@ -30,9 +32,40 @@ from .coaching import enable_coaching, prepare_coaching, validate_coaching_conte
 # The chain is only a candidate on other builds; _validate_roster_table must
 # prove it points to this profile's player records before TRACE uses it.
 COMMUNITY_ROOT_RVA = 161861320
+# Build-specific roster roots for the same root -> +168 -> count/table shape.
+# 6AFF76E7:42B86000: located by an offline scan of the executable for code that
+# dereferences a .data global at +0xA8, then confirmed read-only on the running
+# game (2026-11-29, user approved): count 5,670, table validated, first records
+# Tyrese Maxey / V.J. Edgecombe / Jaylen Brown, matching earlier loads. Read only.
+COMMUNITY_ROOT_RVAS = {
+    '6aff76e7:42b86000': 0x9AF14E8,
+}
+
+
+def community_root_rva(build):
+    return COMMUNITY_ROOT_RVAS.get(build.casefold(), COMMUNITY_ROOT_RVA)
 COMMUNITY_ROSTER_POINTER_OFFSET = 168
 COMMUNITY_PLAYER_COUNT_OFFSET = 16
 COMMUNITY_PLAYER_TABLE_OFFSET = 24
+# Upper bound on player slots read when the game's own count is unknown.
+MAX_ROSTER_SLOTS = 6000
+
+
+def record_names(record, first, last):
+    """Return (first, last) when both name slots hold plausible text, else None."""
+    names = []
+    for offset, width in ((first, 24), (last, 20)):
+        raw = record[offset:offset + width * 2]
+        try:
+            value = raw.decode('utf-16-le').split('\0', 1)[0].strip()
+        except UnicodeDecodeError:
+            return None
+        if not value or len(value) > width or not any(char.isalpha() for char in value):
+            return None
+        if any(not char.isprintable() for char in value):
+            return None
+        names.append(value)
+    return tuple(names)
 
 # Exact pointer references observed on this build and rechecked after a roster
 # reload, a switch to another roster, and a game restart. Field write support
@@ -138,6 +171,36 @@ APPROVED_BUILD_SECTION_LAYOUTS = {
     },
 }
 
+# 6AFF76E7:42B86000 (2026-11-29). The user edited one field per section on Aaron
+# Guangdong in Roster Creator. A read-only before/after diff of his record
+# changed exactly these profile layouts and no other bits; the only other
+# changes were heap pointers that moved with a game restart:
+# Driving Layup 25 -> 26, Driving Layup Tendency 0 -> 10, Rise Up 0 -> 1
+# (Bronze), Jumpshot Base 0 -> 4, Close Left 0 -> 2 (Hot), Play Type 1 0 -> 1
+# (Isolation). The user approved the same section-level compatibility as on
+# 6AD2E48C for the four sections that had a confirmed representative. Writes
+# use the counted community roster path, pinned by a name fingerprint.
+OBSERVED_BUILD_WRITABLE_FIELDS['6aff76e7:42b86000'] = {
+    ('attributes', 'Driving Layup'): (0x43C, 8, 0, 'bits'),
+    ('tendencies', 'Driving Layup Tendency'): (0x471, 7, 7, 'bits'),
+    ('badges', 'Rise Up'): (0x4D6, 3, 7, 'bits'),
+    ('signatures', 'Jumpshot Base'): (0x408, 10, 0, 'bits'),
+    ('hotzones', 'Close Left'): (0x1CF, 2, 2, 'bits'),
+    ('vitals', 'Play Type 1'): (0x1A8, 4, 0, 'bits'),
+    # Second capture on the same player (2026-11-30): Play Type 2 0 -> 8 (Low
+    # Post), 3 0 -> 11 (Cutter), 4 0 -> 15 (3PT), Play Initiator 1 -> 0, and
+    # Touches 0 -> 60 (already in the tendencies section). No other bits changed.
+    ('vitals', 'Play Type 2'): (0x1A8, 4, 4, 'bits'),
+    ('vitals', 'Play Type 3'): (0x1A9, 4, 0, 'bits'),
+    ('vitals', 'Play Type 4'): (0x1A9, 4, 4, 'bits'),
+    ('vitals', 'Play Initiator'): (0x2D6, 1, 5, 'bits'),
+}
+APPROVED_BUILD_SECTION_LAYOUTS['6aff76e7:42b86000'] = {
+    section: APPROVED_BUILD_SECTION_LAYOUTS['6ad2e48c:36532000'][section]
+    for section in ('attributes', 'tendencies', 'badges', 'signatures')
+}
+COMMUNITY_WRITE_BUILDS = frozenset({'6aff76e7:42b86000'})
+
 NAME_STATE_LAYOUTS = {
     'FIRSTNAMEVETTED': (0x110, 1, 31, 'bits'),
     'LASTNAMEVETTED': (0x114, 1, 0, 'bits'),
@@ -149,6 +212,9 @@ class GameConnection:
     def __init__(self, profile, memory=None, expected_build=None, enable_writes=False,
                  audit_path=Path('data/game_updates.jsonl'), game_path=DEFAULT_GAME_PATH, values_path=None):
         self.profile = RecordProfile(profile)
+        self.profile_build = self.profile.base.get('Verified Build', expected_build) or ''
+        if not isinstance(self.profile_build, str):
+            raise RosterError('The roster profile build fingerprint must be text.')
         self.memory = memory or WindowsMemory(game_path)
         self.expected_build = expected_build
         self.enable_writes = enable_writes
@@ -253,23 +319,46 @@ class GameConnection:
             return False
         valid, unique = 0, set()
         for index in range(sample_count):
-            record = sample[index * stride:(index + 1) * stride]
-            names = []
-            for offset, width in ((first, 24), (last, 20)):
-                raw = record[offset:offset + width * 2]
-                try:
-                    value = raw.decode('utf-16-le').split('\0', 1)[0].strip()
-                except UnicodeDecodeError:
-                    value = ''
-                if not value or len(value) > width or not any(char.isalpha() for char in value):
-                    break
-                if any(not char.isprintable() for char in value):
-                    break
-                names.append(value)
-            if len(names) == 2:
+            names = record_names(sample[index * stride:(index + 1) * stride], first, last)
+            if names:
                 valid += 1
-                unique.add(tuple(names))
+                unique.add(names)
         return valid >= min(100, sample_count) and len(unique) >= min(80, sample_count)
+
+    def _roster_end_warnings(self, process, base, end, limit, array_count):
+        """Explain a roster read that may have stopped before the last player.
+
+        The load stops at the first slot whose last name is empty because the
+        table's true length is unknown for most builds. Later slots are only
+        inspected here, read-only, to tell the user that players may exist
+        past the stop. They are never loaded or made editable.
+        """
+        stride = self.profile.stride
+        first = number(self.profile.base['Offset First Name'])
+        last = number(self.profile.base['Offset Last Name'])
+        if end >= limit:
+            if array_count and array_count <= limit:
+                return []
+            return [f'TRACE stopped reading at its {limit:,}-slot safety limit. '
+                    'Players stored after that point were not loaded.']
+        named, first_named = 0, None
+        for start in range(end + 1, limit, 64):
+            count = min(64, limit - start)
+            try:
+                chunk = process.read(base + start * stride, count * stride)
+            except (RosterError, OSError):
+                break
+            for index in range(count):
+                if record_names(chunk[index * stride:(index + 1) * stride], first, last):
+                    named += 1
+                    if first_named is None:
+                        first_named = start + index
+        if not named:
+            return []
+        return [f'TRACE stopped reading at empty slot {end:,}, but {named:,} later slot(s), '
+                f'starting at slot {first_named:,}, contain player names. Those players were not '
+                'loaded and cannot be synced. In NBA 2K27, check for a deleted or blank player '
+                'before them, then load again.']
 
     def _community_roster_candidate(self, process):
         """Try a documented community pointer path, then validate before use.
@@ -284,7 +373,7 @@ class GameConnection:
             return None
         try:
             root = struct.unpack('<Q', process.read(
-                process.module_base + COMMUNITY_ROOT_RVA, 8))[0]
+                process.module_base + community_root_rva(process.build), 8))[0]
             if not 0x10000 <= root <= 0x7FFFFFFFFFFF:
                 return None
             roster = struct.unpack('<Q', process.read(
@@ -337,13 +426,16 @@ class GameConnection:
     def _status(self, process, name_masks=()):
         if not process.alive():
             raise RosterError('NBA 2K27 closed. Start the game and reconnect.')
-        pointer = struct.unpack('<Q', process.read(process.module_base + self.profile.pointer_offset, 8))[0]
-        for offset in self.profile.base.get('Player Offset Chain', []):
-            if pointer == 0:
-                break
-            pointer = struct.unpack('<Q', process.read(pointer + number(offset), 8))[0]
+        pointer = 0
+        profile_matches = process.build.casefold() == self.profile_build.casefold()
+        if profile_matches:
+            pointer = struct.unpack('<Q', process.read(process.module_base + self.profile.pointer_offset, 8))[0]
+            for offset in self.profile.base.get('Player Offset Chain', []):
+                if pointer == 0:
+                    break
+                pointer = struct.unpack('<Q', process.read(pointer + number(offset), 8))[0]
         array_count = None
-        array_source = 'profile'
+        array_source = 'profile' if profile_matches else 'unsupported build'
         roster_identity = None
         if pointer == 0:
             # Only a transaction that already pinned a fully validated roster
@@ -368,6 +460,13 @@ class GameConnection:
             if candidate:
                 pointer, array_count = candidate
                 array_source = 'validated community path'
+                if process.build.casefold() in COMMUNITY_WRITE_BUILDS:
+                    # Pin the roster contents too: a replacement roster can
+                    # reuse the same table address and player count.
+                    sample = process.read(pointer, 128 * self.profile.stride)
+                    roster_identity = hashlib.sha256(b''.join(
+                        sample[index * self.profile.stride:index * self.profile.stride + 88]
+                        for index in range(128))).hexdigest()
         if pointer and not 0x10000 <= pointer <= 0x7FFFFFFFFFFF:
             raise RosterError('Player array pointer is invalid for this build. Check the offset profile.')
         body_model = None
@@ -378,7 +477,9 @@ class GameConnection:
                 pass
         college_valid = validate_college_catalog(process, self.profile, self.college_catalog, pointer)
         verified_fields = None
-        if array_source == 'validated build references':
+        if (array_source == 'validated build references' or
+                (array_source == 'validated community path' and
+                 process.build.casefold() in COMMUNITY_WRITE_BUILDS)):
             allowed_fields = set()
             try:
                 name_state_valid = bool(self._name_state_fields(process.build))
@@ -389,7 +490,7 @@ class GameConnection:
                 if key in (('vitals', 'First Name'), ('vitals', 'Last Name')) and not name_state_valid:
                     continue
                 if (field and field.writable and (field.offset, field.bits, field.shift, field.kind) == layout and
-                        (not field.verified_build or field.verified_build.casefold() == process.build.casefold())):
+                        field.verified_for(process.build)):
                     allowed_fields.add(key)
             for category, expected_layout in APPROVED_BUILD_SECTION_LAYOUTS.get(process.build.casefold(), {}).items():
                 fields = [field for field in self.profile.fields.values()
@@ -404,9 +505,11 @@ class GameConnection:
             if college_valid:
                 allowed_fields.add(COLLEGE_FIELD)
             verified_fields = [list(key) for key in sorted(allowed_fields)]
+        can_write = bool(pointer and (array_source == 'profile' or verified_fields))
         return {'connected': True, 'backend': 'native', 'process': process.path.name,
                 'path': str(process.path), 'pid': process.pid, 'created': process.created,
                 'build': process.build, 'module_base': process.module_base, 'base': pointer,
+                'profile_build': self.profile_build, 'can_write': can_write,
                 'array_count': array_count, 'array_source': array_source,
                 'roster_identity': roster_identity,
                 'college_writable': college_valid,
@@ -414,9 +517,7 @@ class GameConnection:
                 'body_writable': body_model is not None,
                 'body_model_identity': body_model['fingerprint'] if body_model else None,
                 'writable_fields': verified_fields,
-                'writes_enabled': bool(pointer and (array_source == 'profile' or
-                                       bool(verified_fields)) and
-                                       self.enable_writes and self.expected_build and
+                'writes_enabled': bool(can_write and self.enable_writes and self.expected_build and
                                        process.build.casefold() == self.expected_build.casefold())}
 
     def status(self):
@@ -432,6 +533,7 @@ class GameConnection:
                 'build': process.build,
                 'module_base': f'0x{process.module_base:X}',
                 'profile': {
+                    'verified_build': self.profile_build,
                     'pointer_offset': f'0x{self.profile.pointer_offset:X}',
                     'stride': f'0x{self.profile.stride:X}',
                     'first_name_offset': f'0x{number(self.profile.base["Offset First Name"]):X}',
@@ -468,13 +570,14 @@ class GameConnection:
                         return None
                 return value
 
-            address = process.module_base + self.profile.pointer_offset
-            pointer = pointer_probe('profile_pointer_slot', address)
-            if pointer:
+            if process.build.casefold() == self.profile_build.casefold():
+                pointer = pointer_probe('profile_pointer_slot', process.module_base + self.profile.pointer_offset)
                 for index, offset in enumerate(self.profile.base.get('Player Offset Chain', [])):
-                    pointer = pointer_probe(f'profile_chain_{index}', pointer + number(offset))
                     if not pointer:
                         break
+                    pointer = pointer_probe(f'profile_chain_{index}', pointer + number(offset))
+            else:
+                report['probes']['profile_pointer_slot'] = {'reason': 'Profile build does not match the running game.'}
 
             observed_offsets = OBSERVED_PLAYER_POINTERS.get(process.build.casefold(), ())
             if observed_offsets:
@@ -487,7 +590,7 @@ class GameConnection:
                     'read_only': True,
                 }
 
-            root_address = process.module_base + COMMUNITY_ROOT_RVA
+            root_address = process.module_base + community_root_rva(process.build)
             root = pointer_probe('community_root_pointer', root_address)
             roster = pointer_probe('community_roster_pointer', root + COMMUNITY_ROSTER_POINTER_OFFSET) if root else None
             count = probe('community_player_count', roster + COMMUNITY_PLAYER_COUNT_OFFSET, 4, '<I') if roster else None
@@ -520,15 +623,28 @@ class GameConnection:
         with self.memory.open() as process:
             status = self._status(process)
             if not status['base']:
+                if status['array_source'] == 'unsupported build':
+                    verified = self.profile_build or 'no verified build'
+                    raise RosterError(f'NBA 2K27 build {status["build"]} has no validated roster path. '
+                                      f'The selected profile specifies {verified}.')
                 raise RosterError(
                     f'No player array was found at profile offset 0x{self.profile.pointer_offset:X} '
                     f'for game build {status["build"]}. Confirm a roster is open in NBA 2K27. '
                     'TRACE also checked the read-only fallback paths, but could not validate them. '
                     'The player layout or game-build offsets may have changed.'
                 )
-            for index in range(min(status.get('array_count') or 6000, 6000)):
+            counted = bool(status.get('array_count'))
+            limit = min(status.get('array_count') or MAX_ROSTER_SLOTS, MAX_ROSTER_SLOTS)
+            end = limit
+            for index in range(limit):
                 address = status['base'] + index * stride
                 if not any(process.read(address + last, 2)):
+                    if counted:
+                        # The game's own count marks the table end, so a
+                        # blank slot is a gap (e.g. a deleted player), not
+                        # the end. Skip it and keep reading.
+                        continue
+                    end = index
                     break
                 record = process.read(address, stride)
                 def name_at(offset, characters):
@@ -541,6 +657,9 @@ class GameConnection:
                 players.append({'player_id': identity, 'name': name,
                                 'metadata': {'game_index': index, **player_summary(self.profile, record, status['build'])},
                                 **self.profile.decode(record, status['build'])})
+                labels = contract_labels(self.profile, status['build'], players[-1]['advanced'])
+                if labels:
+                    players[-1]['metadata']['contract_labels'] = labels
                 body_values[identity] = read_body(process, self.profile, record, address)
                 if body_values[identity]:
                     try:
@@ -555,6 +674,8 @@ class GameConnection:
                     raise RosterError('Game connection changed during loading. Try again.')
             if not players:
                 raise RosterError('No players found. Load a roster in the game and check the profile.')
+            load_warnings = self._roster_end_warnings(process, status['base'], end, limit,
+                                                      status.get('array_count'))
             teams = read_teams(process, self.profile, status['base'], players, records)
             populate_team_sections(process, self.profile, status['base'], players, records, teams, team_snapshots)
             model = read_body_model(process) if status.get('body_writable') else None
@@ -589,16 +710,21 @@ class GameConnection:
                 if final_status['college_writable']:
                     expected_fields.add(COLLEGE_FIELD)
                 expected_status['writable_fields'] = [list(k) for k in sorted(expected_fields)]
+                expected_status['can_write'] = bool(expected_fields)
+                expected_status['writes_enabled'] = bool(expected_fields and self.enable_writes and self.expected_build and
+                                                          status['build'].casefold() == self.expected_build.casefold())
             if final_status != expected_status:
                 self.invalidate()
                 raise RosterError('Game connection changed while resolving the college catalog.')
             status = final_status
+        populate_team_labels(teams, status['build'])
         roster = validate_roster({'name': 'NBA 2K27 roster', 'players': players, 'teams': teams})
         self.records, self.identity = records, status
         self.body_values = body_values
         self.body_snapshots = body_snapshots
         self.team_snapshots, self.team_ownership = team_snapshots, team_ownership
-        return {'roster': roster, 'status': status, 'field_values': self.field_values()}
+        return {'roster': roster, 'status': status, 'field_values': self.field_values(),
+                'warnings': load_warnings}
 
     def field_values(self):
         if not self.identity:
@@ -635,7 +761,7 @@ class GameConnection:
             if not self.identity:
                 raise RosterError('Load a game roster to resolve build-specific named values.')
             if category == 'hotzones':
-                if not field.verified_build or self.identity['build'].casefold() != field.verified_build.casefold():
+                if not field.verified_build or not field.verified_for(self.identity['build']):
                     raise RosterError(f'{name}: hot-zone choices are not verified for this game build.')
                 options = next((item.get('options') for item in self.profile.document['Hotzones']
                                 if item.get('name') == name), None)
@@ -741,11 +867,14 @@ class GameConnection:
                 raise RosterError('Team coaching values must be an object.')
             saved = self.team_snapshots.get(team['team_id'])
             for name, value in section.get('values', {}).items():
-                old = saved['data'][COACH_FIELDS[name]] if saved and name in COACH_FIELDS else None
+                known = name in COACH_FIELDS or name in COACH_CHOICE_FIELDS
+                old = read_coach_value(saved['data'], name) if saved and known else None
                 if value == old:
                     continue
                 try:
-                    coaching_value(name, value)
+                    value = coaching_value(name, value, self.identity['build'])
+                    if value == old:
+                        continue
                     if not saved or name not in saved.get('writable_fields', []):
                         raise RosterError('no independently owned, verified coach mapping')
                     changes.append({'team_id': team['team_id'], 'name': saved['name'], 'category': 'coaching',
@@ -764,7 +893,7 @@ class GameConnection:
         self.plans = {plan_id: {'created': time.monotonic(), 'patches': patches, 'changes': changes}}
         return {'plan_id': plan_id, 'changes': self._public_changes(changes), 'warnings': warnings,
                 'writes_enabled': self.identity['writes_enabled'],
-                'can_apply': self.identity.get('array_source') == 'profile' or bool(self.identity.get('writable_fields'))}
+                'can_apply': self.identity['can_write']}
 
     def _log(self, plan_id, status, plan, outcome):
         self.audit_path.parent.mkdir(parents=True, exist_ok=True)
@@ -784,9 +913,8 @@ class GameConnection:
         if enabled:
             if not self.identity:
                 raise RosterError('Load the game roster before starting live editing.')
-            if (self.identity.get('array_source') != 'profile' and
-                    not self.identity.get('writable_fields')):
-                raise RosterError('TRACE found the roster using a recovery path. Reading is available, but live editing needs a verified profile for this game build.')
+            if not self.identity['can_write']:
+                raise RosterError(f'NBA 2K27 build {self.identity["build"]} has no verified fields available for writes.')
             with self.memory.open(writable=True) as process:
                 status = self._status(process)
                 if status != self.identity:
@@ -807,8 +935,8 @@ class GameConnection:
         saved = self.team_snapshots.get(identity)
         if not saved or name not in saved.get('writable_fields', []):
             raise RosterError('This coaching field is read only for the loaded team.')
-        value = coaching_value(name, document.get('value'))
-        old = saved['data'][COACH_FIELDS[name]]
+        value = coaching_value(name, document.get('value'), self.identity['build'] if self.identity else None)
+        old = read_coach_value(saved['data'], name)
         if 'expected' in document and (type(document['expected']) is not int or document['expected'] != old):
             raise RosterError('Another edit changed this coaching field; reload the roster.')
         if value == old:
@@ -882,9 +1010,8 @@ class GameConnection:
             raise RosterError('Game connection changed. Reload its roster.')
         temporary_writes = not self.identity['writes_enabled']
         previous_build, previous_writes = self.expected_build, self.enable_writes
-        if temporary_writes:
-            if self.identity.get('array_source') != 'profile' and not self.identity.get('writable_fields'):
-                raise RosterError('This game build has no verified fields available for writes.')
+        if not self.identity['can_write']:
+            raise RosterError(f'NBA 2K27 build {self.identity["build"]} has no verified fields available for writes.')
         try:
             if temporary_writes:
                 with self.memory.open() as process:
@@ -1027,7 +1154,7 @@ class GameConnection:
                     field = self.profile.fields[change['category'], change['field']]
                     if (change['category'], change['field']) == COLLEGE_FIELD and (change['old'] not in self.college_catalog['names'] or change['value'] not in self.college_catalog['names']):
                         raise RosterError('College / From: reference is outside the validated catalog.')
-                    if field.verified_build and status['build'].casefold() != field.verified_build.casefold():
+                    if not field.verified_for(status['build']):
                         raise RosterError('This field is not mapped for the running game build.')
                     if field.allowed_values is not None and field.decode(before) not in field.allowed_values:
                         raise RosterError('The current field value is not recognized; validate it before editing.')

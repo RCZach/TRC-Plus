@@ -88,7 +88,13 @@ def file_build(path):
                 return data
             return read_pe_build(read)
     except OSError as error:
-        raise RosterError(f'Game executable not accessible at {path}. Set the correct game folder in Connection details.') from error
+        winerror = getattr(error, 'winerror', None)
+        reason = error.strerror or str(error)
+        detail = f'Windows error {winerror}: {reason}' if winerror is not None else reason
+        raise RosterError(
+            f'Could not read game executable at {path} ({detail}). '
+            'Check that the file exists and your Windows account can read it.'
+        ) from error
 
 
 class WindowsMemory:

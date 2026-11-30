@@ -1,6 +1,6 @@
 # TRACE
 
-[Download TRACE 0.6.0](https://github.com/RCZach/TRC-Plus/releases/tag/v0.6.0).
+[Download TRACE 1.0.0](https://github.com/RCZach/TRC-Plus/releases/tag/v1.0.0).
 Beta downloads are manual; the in-app updater checks stable releases only. See
 [publishing updates](docs/updates.md) for the release process.
 
@@ -8,7 +8,7 @@ Beta downloads are manual; the in-app updater checks stable releases only. See
 
 ### Portable Windows release
 
-Extract the entire `TRACE-0.6.0-windows-x64.zip`, then double-click
+Extract the entire `TRACE-1.0.0-windows-x64.zip`, then double-click
 `TRACE.exe`. It opens its own desktop window. Keep its `_internal` folder beside
 the executable. Closing the app window also stops its local backend.
 Python and Cheat Engine are not
@@ -48,6 +48,7 @@ If the requested port is occupied, the launcher opens this editor on a separate 
 
 - Settings is the fourth sidebar page. **Show advanced fields** restores the full Vitals list; the default view shows the everyday identity, hand, Injury 1, and play-type controls in their existing order. This display preference is remembered locally and never removes hidden values. Vitals Potential is a read-only mirror of Attributes → Miscellaneous → Potential, visible in the full list.
 - Browse players and teams; search names/IDs and filter players by team.
+- Supported NBA 2K27 game loads display season labels for 66 Classic teams and All-Time labels for 30 teams using the validated original team identity pair. Labels survive discovery-order changes across the two tested rosters. Unknown, renamed, or duplicate-key teams keep their original names; raw team names and IDs remain preserved in JSON. See [identity validation](docs/team-mapping-notes.md#original-identity-cross-roster-validation--november-22-2026).
 - Edit player attributes, tendencies, badges, vitals, signatures, advanced values, metadata, names, and team assignments.
 - Browse the bundled player field definitions; blank fields are unset, not zero.
 - Vitals follows the game's field order. Existing Advanced definitions are shown there as read-only raw values. College / From offers named choices when a live catalog validates; AVG Percent supports exact-build live editing from 0 to 100. Potential is shown from Attributes, where it remains editable.
@@ -60,7 +61,7 @@ If the requested port is occupied, the launcher opens this editor on a separate 
 - Pass Vision uses the `0x46E` player-record byte on build `6AD2E48C:36532000`, matching the existing raw `PASSVISION` definition. It supports reviewed, opt-in game writes on that build. Confirm the result with one player in game before a bulk update.
 - Tendencies has Jump Shooting, Layups and Dunks, Drive Setup, Driving, Passing, Post Game, Freelance, and Defense filters. Badges has Finishing, Shooting, Playmaking, Defense, Physicals, Rebounding, and Personality filters. All 99 tendencies and 69 badges are grouped. Build `6AD2E48C:36532000` supports 16 Personality mappings: Reserved through Enforcer use Unequipped/Equipped; Work Ethic and Marketability use Unequipped/Bronze/Silver/Gold/Hall of Fame. These exact-build fields support opt-in live editing and Undo; other builds cannot write them. Unknown tier patterns are omitted and cannot be overwritten. Search combines with these filters, and custom fields remain under Other. See [Personality mapping evidence](docs/personality-mappings.md).
 
-- Teams has Rotation, Coaching Emphasis, and Staff tabs. On build `6AD2E48C:36532000`, 32 validated coach controls support opt-in live editing and reviewed bulk writes. Coaching Emphasis includes Help Defense, Run Plays Frequency, Zone Usage Frequency, Tempo, tendencies, and Lineup Form Factor. Staff shows seven coach ratings and eight system proficiencies alongside the assigned staff names. Coaching edits share journaling, readback verification, rollback, and Undo/Redo with player edits. Shared or uncertain coach records stay read-only. Rotation minutes and Staff assignments/names remain read-only; playbook editing is not enabled. See [coaching mapping and write support](docs/team-mapping-notes.md#coaching-write-support) and the [November mapping audit](docs/unattended-mapping-2026-11-01.md).
+- Teams has Rotation, Coaching, and Staff tabs. On build `6AD2E48C:36532000`, 32 validated coach controls support opt-in live editing and reviewed bulk writes. Coaching includes Help Defense, Run Plays Frequency, Zone Usage Frequency, Tempo, tendencies, and Lineup Form Factor. Staff shows seven coach ratings and eight system proficiencies alongside the assigned staff names. Coaching edits share journaling, readback verification, rollback, and Undo/Redo with player edits. Shared or uncertain coach records stay read-only. Rotation minutes and Staff assignments/names remain read-only; playbook editing is not enabled. See [coaching mapping and write support](docs/team-mapping-notes.md#coaching-write-support) and the [November mapping audit](docs/unattended-mapping-2026-11-01.md).
 - Review before/after changes, revert a record, discard unsaved changes, or save with Ctrl+S.
 - Import a JSON roster after a summary preview, and export the current workspace, including unsaved changes.
 
@@ -74,7 +75,7 @@ The editor supports local JSON workspaces and direct Windows process access for 
 
 ### Direct website sync
 
-With your intended custom roster open in NBA 2K27, connect and **Load game roster**, then select **Sync from TRC**. Trace sends the names in that loaded roster to `https://russellcup.xyz/logs/roster/download/` in one read-only lookup and fetches only matching website players, including players with no pending upgrades. It merges unique matching names into the loaded workspace and opens a game-change preview limited to the seven sections in the existing TRC export: attributes, badges, tendencies, hot zones, signatures, gear, and accessories. Review skipped players and unsupported fields before **Apply to game**. That button authorizes only the reviewed batch; **Start live editing** is for automatic individual edits. Save the roster inside NBA 2K27 afterward.
+With your intended custom roster open in NBA 2K27, connect and **Load game roster**, then select **Sync from TRC**. Trace sends the names in that loaded roster to `https://russellcup.xyz/logs/roster/download/` in a read-only lookup and fetches matching website players, including players with no pending upgrades. Straight and curly apostrophes can match when each roster has a single matching player. It merges those matches into the loaded workspace and opens a game-change preview for attributes, badges, tendencies, hot zones, signatures, gear, accessories, and any submitted game plans returned with the export. Review skipped players and unsupported fields before **Apply to game**. The preview flags players whose loaded game OVR is 40 and who had no unique TRC match. **Apply to game** authorizes the reviewed batch. **Start live editing** enables automatic individual edits. Save the roster inside NBA 2K27 afterward.
 
 NBA 2K27 uses [Easy Anti-Cheat](https://support.nba2k.com/hc/en-us/articles/42216723600659-NBA-2K-Anti-Cheat-on-PC). Keep Cheat Engine and debugger tools closed while the game is running; the game exited after Cheat Engine was launched during a mapping investigation. Trace does not require Cheat Engine. If the game reports a security violation during process access, stop live game operations and continue with offline JSON review instead.
 
@@ -83,6 +84,10 @@ TRC's six NBA 2K25 badge names that are absent in 2K27 convert to the selected 2
 Anyone with Trace can use the read-only player-value endpoint without a token or website login. The endpoint requires requested player names and returns only matching players' seven game-value sections, names, and website player IDs; it does not include account details. Fetching does not mark upgrades completed. Game record IDs and team assignments are retained. Duplicate or missing names are reported and skipped; players must already exist in the loaded roster. Sync stages changes in the workspace and pauses individual live editing; it never automatically applies the batch. Existing local workspace edits are included in the preview. Manual **Import JSON** remains available if the website is unreachable.
 
 NBA 2K27 may keep thousands of NBA and custom players in the same game table. After loading, select **Only show TRC players** to look up matching website names and filter the list without changing any values; select **All players** to return to the full game table. **Sync from TRC** also switches to this filtered view after staging its preview.
+
+### Submitted Team Logs
+
+**Sync from TRC** also stages submitted Team Logs game plans returned for the matched roster. Trace identifies the game team through its lineup players and includes supported coaching sliders, playbook and emphasis choices, plus starters' Touches, Play Initiator, and Play Types in the same preview. An unresolved player or a lineup spread across multiple game teams causes the plan to be skipped. Verify any warnings before selecting **Apply to game**. Starting assignments and rotation minutes stay read-only.
 
 ### Manual export
 
@@ -97,7 +102,9 @@ NBA 2K27 may keep thousands of NBA and custom players in the same game table. Af
 
 The editor uses Windows `OpenProcess`, `ReadProcessMemory`, and `WriteProcessMemory` through Python's standard library. It checks the executable's full path, module base, PE headers, PID, process creation time, and current player-array pointer. Read operations request read access; write access is requested only when applying an enabled, matching-build plan. Windows access failures are reported directly. The editor does not install drivers or modify game protections. If the game is running elevated, the editor may need matching privileges.
 
-Plans expire after five minutes. Every affected player identity and edited field is compared before the first write. Unrelated game caches do not invalidate the update. Only changed byte ranges are written and verified; a failure attempts rollback on the same process and array. Recovery bytes and outcomes are flushed to `data/game_updates.jsonl` (or beside a custom `--data` file). In-game activity can invalidate a preview; keep the roster idle during an update. Loading stops at the first empty last name, with a 6,000-record cap. Settings changes invalidate loaded memory snapshots and require reloading. The bundled Cheat Engine artifacts remain development references and are not needed to run the editor.
+The bundled profile's primary roster address is bound to build `6AD2E48C:36532000`. If a game update changes the fingerprint, TRACE reports it and tries only its separately validated fallback paths. A custom profile can specify its fingerprint with `Base.Verified Build`, or use `--game-build` for a legacy profile that has no fingerprint.
+
+Plans expire after five minutes. Every affected player identity and edited field is compared before the first write. Unrelated game caches do not invalidate the update. Only changed byte ranges are written and verified; a failure attempts rollback on the same process and array. Recovery bytes and outcomes are flushed to `data/game_updates.jsonl` (or beside a custom `--data` file). In-game activity can invalidate a preview; keep the roster idle during an update. Where Trace verifies the roster count, it skips empty slots and continues through the counted table. Other roster lookups stop at the first empty last name. Both paths cap loading at 6,000 slots. Settings changes invalidate loaded memory snapshots and require reloading. The bundled Cheat Engine artifacts remain development references and are not needed to run the editor.
 
 ### JSON format
 

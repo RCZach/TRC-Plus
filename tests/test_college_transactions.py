@@ -8,7 +8,7 @@ from trace_app.roster import RosterError
 
 
 def college_game(tmp_path, labels=('Argentina', 'Arizona', 'Oregon', 'Yale')):
-    game = FakeGame(tmp_path, writes=True)
+    game = FakeGame(tmp_path, writes=True, build='6AD2E48C:36532000')
     memory = game.memory
     memory.build = '6AD2E48C:36532000'
     game.expected_build = memory.build

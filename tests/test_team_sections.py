@@ -10,7 +10,9 @@ import pytest
 from trace_app.app import DEFAULT_PROFILE
 from trace_app.fields import RecordProfile
 from trace_app.roster import RosterError
+from trace_app import team_sections
 from trace_app.team_sections import (TEAM_BUILD, CODE_PROOFS, PROPERTY_PROOFS, STAFF_ROLES, COACH_FIELDS,
+                                     COACH_DIAGNOSTIC_PROPERTIES,
                                      populate_team_sections, verified_team_sections)
 
 
@@ -23,6 +25,11 @@ def fixture_data(failure=None):
         memory[module + int(rva, 16)] = bytearray.fromhex(raw)
     for entry in proof['properties']:
         memory[module + entry['rva']] = bytearray.fromhex(entry['hex'])
+    for name, (_, rva, header) in COACH_DIAGNOSTIC_PROPERTIES.items():
+        memory[module + rva] = bytearray.fromhex(header)
+        memory[module + rva][4:8] = zlib.crc32(b'u8').to_bytes(4, 'little')
+        if failure == 'diagnostic_property' and name == 'BenchDepth':
+            memory[module + rva][8] ^= 1
     if failure == 'canonical_type':
         for name in ('HelpDefense', 'RunPlayTendency', 'ZoneUsage', 'Tempo'):
             memory[module + PROPERTY_PROOFS[name][0]][4:8] = zlib.crc32(b'u8').to_bytes(4, 'little')
@@ -57,6 +64,8 @@ def fixture_data(failure=None):
         encoded = text.encode('utf-16-le')
         raw[offset:offset+len(encoded)] = encoded
     for offset, value in ((0x165, 50), (0x15A, 70), (0x15C, 8), (0x164, 75)):
+        raw[offset] = value
+    for offset, value in ((0x158, 10), (0x150, 49), (0x152, 0), (0x183, 45)):
         raw[offset] = value
     if failure == 'job':
         raw[0x182] = 1
@@ -129,3 +138,124 @@ def test_staff_role_ids_come_from_explicit_native_table():
     for index, name in enumerate(STAFF_ROLES):
         crc, value, pad = struct.unpack_from('<III', raw, index * 12)
         assert crc == zlib.crc32(name.encode()) and value == index and pad == 0
+
+
+@pytest.mark.parametrize('failure', [None, 'diagnostic_property', 'moving_staff'])
+def test_coach_diagnostics_require_proof_and_stay_out_of_coaching_values(failure):
+    process, profile, base, players, records, teams = fixture_data(failure)
+    populate_team_sections(process, profile, base, players, records, teams)
+    team = teams[0]
+    values = team['metadata'].get('coach_property_diagnostics')
+    if failure:
+        assert values is None
+    else:
+        assert values == {'BenchDepth': 10, 'BenchUtilization': 49,
+                          'PreferencePlayerAge': 0, 'PreferenceSystemProficiency': 45}
+    assert set(COACH_DIAGNOSTIC_PROPERTIES).isdisjoint(team.get('coaching', {}).get('values', {}))
+
+
+def _new_build_process(monkeypatch, playbook=230, tamper_playbook_property=False, include_lineup=False):
+    """Serve the 6AD2E48C fixture at the new build's shifted property RVAs."""
+    process, profile, base, players, records, teams = fixture_data()
+    module, staff = process.module_base, 0x500000
+    delta = team_sections.PROPERTY_RVA_DELTAS[team_sections.NEW_TEAM_BUILD]
+    shifted = {module + rva + delta: module + rva for rva, _ in PROPERTY_PROOFS.values()}
+    playbook_rva, playbook_hex = PROPERTY_PROOFS['PlaybookID']
+    playbook_bytes = bytearray.fromhex(playbook_hex)
+    if tamper_playbook_property:
+        playbook_bytes[8] ^= 1
+    # Synthetic code proofs: the fixture's old bytes stand in for the new build's.
+    monkeypatch.setitem(team_sections.BUILD_CODE_PROOFS, team_sections.NEW_TEAM_BUILD,
+                        {name: proof for name, proof in CODE_PROOFS.items()
+                         if include_lineup or name != 'TEAMDATA::SetLineupPlayerByIndex'})
+    original = process.read
+
+    def read(address, size):
+        if address == module + playbook_rva + delta:
+            return bytes(playbook_bytes[:size])
+        raw = original(shifted.get(address, address), size)
+        if address == staff and size == 0x1A0:
+            raw = bytearray(raw)
+            raw[0x122:0x124] = (playbook | 0x0200 * 0x7F).to_bytes(2, 'little')
+            raw = bytes(raw)
+        return raw
+
+    process.read = read
+    process.build = team_sections.NEW_TEAM_BUILD.upper()
+    return process, profile, base, players, records, teams
+
+
+def test_new_build_enables_read_only_staff_and_playbook_but_not_coaching(monkeypatch):
+    process, profile, base, players, records, teams = _new_build_process(monkeypatch)
+    enabled = verified_team_sections(process, profile)
+    assert {'staff', 'coach_diagnostics', 'coach_playbook'} <= enabled
+    assert not enabled & {'rotation', 'coaching', 'special_team_index'}
+    populate_team_sections(process, profile, base, players, records, teams)
+    team = teams[0]
+    assert team['staff']['entries'] == [{'role_code': 0, 'role': 'COACH', 'name': 'Morgan Coach'}]
+    # Only the low 9 bits are PlaybookID; the neighboring Padding0 bits are ignored.
+    assert team['metadata']['coach_playbook_id'] == 230
+    assert 'coaching' not in team and 'rotation' not in team
+
+
+def test_new_build_playbook_requires_its_property_descriptor(monkeypatch):
+    process, profile, base, players, records, teams = _new_build_process(monkeypatch, tamper_playbook_property=True)
+    populate_team_sections(process, profile, base, players, records, teams)
+    assert 'coach_playbook_id' not in teams[0]['metadata']
+    assert 'staff' in teams[0]
+
+
+def test_new_build_rotation_needs_the_pinned_lineup_proof(monkeypatch):
+    process, profile, base, players, records, teams = _new_build_process(monkeypatch, include_lineup=True)
+    assert 'rotation' in verified_team_sections(process, profile)
+    populate_team_sections(process, profile, base, players, records, teams)
+    assert teams[0]['rotation']['minutes'] == {'game-0': 29, 'game-1': 35}
+    assert 'coaching' not in teams[0]
+
+
+def test_real_new_build_pins_every_code_proof_trace_checks():
+    proofs = team_sections.BUILD_CODE_PROOFS[team_sections.NEW_TEAM_BUILD]
+    assert set(proofs) == set(CODE_PROOFS)
+    assert set(team_sections.BUILD_DISPATCH_PROOFS[team_sections.NEW_TEAM_BUILD]) == set(team_sections.DISPATCH_PROOFS)
+
+
+def test_coach_choice_codec_preserves_neighboring_bits():
+    raw = bytearray(0x1A0)
+    raw[0x122:0x124] = (0xFE00 | 72).to_bytes(2, 'little')  # Padding0 bits set
+    packed = 0
+    for slot, value in enumerate((14, 17, 20, 5, 8, 11)):  # Def x3, Off x3
+        packed |= value << (5 * slot)
+    packed |= 0b11 << 30
+    raw[0x144:0x148] = packed.to_bytes(4, 'little')
+    assert team_sections.read_coach_value(raw, 'Playbook') == 72
+    assert team_sections.read_coach_value(raw, 'Offensive Tempo') == 8
+    team_sections.write_coach_value(raw, 'Playbook', 230)
+    team_sections.write_coach_value(raw, 'Offensive Tempo', 9)
+    assert int.from_bytes(raw[0x122:0x124], 'little') == 0xFE00 | 230
+    after = int.from_bytes(raw[0x144:0x148], 'little')
+    assert after == (packed & ~(31 << 20)) | (9 << 20)
+    assert team_sections.read_coach_value(raw, 'Defensive Focus') == 14
+
+
+def test_coaching_value_accepts_listed_choices_only():
+    from trace_app.coaching import coaching_value
+    build = '6AFF76E7:42B86000'
+    assert coaching_value('Playbook', '03 Lakers', build) == 230
+    assert coaching_value('Playbook', 57, build) == 57
+    assert coaching_value('Offensive Tempo', 'shoot at will', build) == 9
+    for name, value in (('Playbook', 72), ('Playbook', 'Unknown'), ('Defensive Focus', 9), ('Offensive Tempo', True)):
+        with pytest.raises(RosterError):
+            coaching_value(name, value, build)
+    with pytest.raises(RosterError):
+        coaching_value('Playbook', 230, TEAM_BUILD)  # no verified choice table for the old build
+
+
+def test_new_build_coaching_section_exposes_playbook_choice(monkeypatch):
+    process, profile, base, players, records, teams = _new_build_process(monkeypatch, include_lineup=True)
+    monkeypatch.setitem(team_sections.BUILD_DISPATCH_PROOFS, team_sections.NEW_TEAM_BUILD,
+                        team_sections.DISPATCH_PROOFS)
+    populate_team_sections(process, profile, base, players, records, teams)
+    coaching = teams[0]['coaching']
+    assert coaching['values']['Playbook'] == 230
+    assert coaching['choices']['Playbook']['03 Lakers'] == 230
+    assert coaching['field_order'][0] == 'Playbook'

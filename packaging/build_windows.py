@@ -62,7 +62,9 @@ def main():
         '--paths', str(ROOT / 'src'), str(ROOT / 'packaging' / 'updater_launcher.py'),
     ], cwd=ROOT, check=True)
     shutil.copyfile(ROOT / 'packaging' / 'START HERE.txt', release_root / APP_NAME / 'START HERE.txt')
-    notes = ROOT / 'docs' / f'release-{version}.md'
+    notes = ROOT / 'docs' / 'releases' / f'{version}.md'
+    if not notes.exists():
+        notes = ROOT / 'docs' / f'release-{version}.md'
     if notes.exists():
         shutil.copyfile(notes, release_root / APP_NAME / 'RELEASE NOTES.md')
     archive = Path(shutil.make_archive(

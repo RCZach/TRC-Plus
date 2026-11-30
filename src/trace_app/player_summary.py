@@ -8,13 +8,17 @@ from .roster import RosterError
 
 
 SUMMARY_BUILD = '6ad2e48c:36532000'
+# 6AFF76E7:42B86000 (2026-11-29, live read-only): overall and position matched
+# the 6AD2E48C load for all 1,425 uniquely named players compared, and the
+# +0x60 team list produced 204 validated teams with names and abbreviations.
+SUMMARY_BUILDS = frozenset({SUMMARY_BUILD, '6aff76e7:42b86000'})
 # Confirmed against the user's displayed primary and secondary positions.
 POSITIONS = {0: 'PG', 1: 'SG', 2: 'SF', 3: 'PF', 4: 'C', 5: None}
 
 
 def player_summary(profile, record, build):
     metadata = {'team_status': 'unknown'}
-    if build.casefold() != SUMMARY_BUILD:
+    if build.casefold() not in SUMMARY_BUILDS:
         return metadata
 
     def observed(category, name, layout):
@@ -48,7 +52,7 @@ def read_teams(process, profile, base, players, records):
     same observed object contains UTF-16 nickname/city/abbreviation fields.
     No team address, enum ID, or NBA name is inferred from player identity.
     """
-    if process.build.casefold() != SUMMARY_BUILD or profile.stride != 0x4F8:
+    if process.build.casefold() not in SUMMARY_BUILDS or profile.stride != 0x4F8:
         return []
     groups = defaultdict(list)
     addresses = {}

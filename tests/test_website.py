@@ -12,6 +12,7 @@ from trace_app.app import DEFAULT_PROFILE, create_server
 from trace_app.fields import RecordProfile
 from trace_app.mappings import ValueCatalog
 from trace_app.roster import RosterError
+from trace_app.trc import merge_trc_with_scope
 from trace_app.website import EXPORT_URL, NoRedirects, fetch_export
 
 
@@ -87,6 +88,30 @@ def test_empty_loaded_roster_does_not_fetch():
     with patch('trace_app.website.build_opener') as factory:
         assert fetch_export([])['players'] == []
         factory.assert_not_called()
+
+
+def test_apostrophe_variant_reaches_merge_and_refuses_ambiguous_matches():
+    player = {'player_id': 'game-1', 'name': "Custom O'Keefe", 'attributes': {'Speed': 25}}
+    target = {'players': [player], 'teams': []}
+    curly = {'player_id': 'trc-1', 'name': 'Custom O’Keefe', 'attributes': {'Speed': 76}}
+    straight = {'player_id': 'trc-2', 'name': player['name'], 'attributes': {'Speed': 90}}
+    with patch('trace_app.website.build_opener') as factory:
+        opener = factory.return_value.open
+        for loaded_name in (player['name'], curly['name']):
+            opener.return_value = response({'players': [curly], 'teams': []})
+            merged, scope, warnings = merge_trc_with_scope(fetch_export([loaded_name]), target)
+            assert set(json.loads(opener.call_args.args[0].data)['names']) == {player['name'], curly['name']}
+            assert warnings == []
+            assert merged['players'][0]['player_id'] == 'game-1'
+            assert scope['players'][0]['attributes']['Speed'] == 76
+        with patch('trace_app.website.MAX_QUERY_BYTES', 38):
+            opener.side_effect = [response({'players': [straight], 'teams': []}),
+                                  response({'players': [curly], 'teams': []})]
+            merged, scope, warnings = merge_trc_with_scope(fetch_export([player['name']]), target)
+            assert all(len(call.args[0].data) <= 38 for call in opener.call_args_list[-2:])
+        assert warnings == [f"{player['name']}: ambiguous name; skipped."]
+        assert merged['players'][0]['attributes']['Speed'] == 25
+        assert scope['players'][0]['attributes'] == {}
 
 
 def test_suffix_punctuation_variants_fetch_only_requested_multiword_names():
@@ -176,7 +201,7 @@ def test_website_api_requires_session_and_does_not_save_or_write(tmp_path):
     try:
         with urlopen(base + '/api/session') as stream:
             session = json.load(stream)
-        with patch('trace_app.app.fetch_export', return_value={'players': [], 'teams': []}) as fetch:
+        with patch('trace_app.app.fetch_export_with_gameplans', return_value=({'players': [], 'teams': []}, [])) as fetch:
             for token, expected_status in [('wrong', 403), (session['token'], 200)]:
                 request = Request(base + '/api/trc/export', data=b'{"names":["Custom Player"]}', headers={'X-Editor-Token': token})
                 if expected_status == 403:
@@ -186,7 +211,8 @@ def test_website_api_requires_session_and_does_not_save_or_write(tmp_path):
                     fetch.assert_not_called()
                 else:
                     with urlopen(request) as stream:
-                        assert json.load(stream)['roster']['players'] == []
+                        reply = json.load(stream)
+                        assert reply['roster']['players'] == [] and reply['gameplans'] == []
             fetch.assert_called_once_with(['Custom Player'])
         assert not data.exists()
         assert not game.mock_calls

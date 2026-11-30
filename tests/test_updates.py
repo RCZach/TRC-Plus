@@ -14,14 +14,17 @@ from trace_app.app import create_server
 from trace_app.update_installer import replace_application
 
 
-def release(version='0.6.1', **overrides):
+def release(version='1.0.1', **overrides):
     name = f'TRACE-{version}-windows-x64.zip'
     return {'tag_name': 'v' + version, 'body': 'New features', 'assets': [
         {'name': name, 'size': 1, 'digest': 'sha256:' + 'a' * 64,
          'browser_download_url': f'https://github.com/{updates.REPOSITORY}/releases/download/v{version}/{name}'}], **overrides}
 
 
-@pytest.mark.parametrize('version,newer', [('0.2.0', False), ('0.4.1', False), ('0.5.0', False), ('0.5.1', False), ('0.5.2', False), ('0.5.3', False), ('0.6.0', False), ('0.6.1', True), ('0.10.0', True), ('1.0.0', True)])
+@pytest.mark.parametrize('version,newer', [
+    ('0.2.0', False), ('0.6.0', False), ('0.10.0', False), ('1.0.0', False),
+    ('1.0.1', True), ('1.0.10', True), ('1.1.0', True), ('2.0.0', True),
+])
 def test_version_check_is_numeric_and_never_downgrades(monkeypatch, version, newer):
     monkeypatch.setattr(updates, 'read_url', lambda *args: json.dumps(release(version)).encode())
     manager = updates.UpdateManager()
@@ -92,9 +95,10 @@ def test_download_checks_digest_before_extracting(tmp_path, monkeypatch, valid):
     monkeypatch.setattr(updates, 'urlopen', lambda *args, **kwargs: Response(payload))
     monkeypatch.setattr(updates, 'user_root', lambda: tmp_path)
     manager = updates.UpdateManager()
-    asset = release()['assets'][0]
+    document = release()
+    asset = document['assets'][0]
     asset['size'] = len(payload)
-    manager.release = {'tag': 'v0.6.1', 'asset': asset,
+    manager.release = {'tag': document['tag_name'], 'asset': asset,
                        'sha256': hashlib.sha256(payload).hexdigest() if valid else '0' * 64}
     if valid:
         assert manager.download()['ready']

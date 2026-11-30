@@ -13,6 +13,14 @@ from .roster import RosterError
 
 TEAM_BUILD = '6ad2e48c:36532000'
 TEAM_STAFF_OFFSET = 0xF70
+SPECIAL_TEAM_INDEX_OFFSET = 0x135C
+ORIGINAL_TEAM_TYPE_OFFSET = 0x1338
+# Schema order places OriginalId between ColorTertiary and AudioChantVariation.
+# Keep this candidate separate until cross-roster captures confirm its meaning.
+ORIGINAL_TEAM_ID_CANDIDATE_OFFSET = 0x1358
+TEAM_DESERIALIZER_PROOF = (
+    0x3A554E0, 24931, 'abe5b75ab41118dbe13310c3bfe98ec762c138af538600bf6af9ed212e9629f4',
+)
 STAFF_SIZE = 0x1A0
 COACH_FIELDS = {'Help Defense': 357, 'Run Plays Frequency': 346, 'Zone Usage Frequency': 348, 'Tempo': 356, 'Off-ball Defense Aggressiveness': 340, 'On-ball Defense Aggressiveness': 341, 'Fastbreak': 342, 'Crash Boards': 343, 'Double Team Frequency': 347, 'Inside Shot Tendency': 349, 'Close Shot Tendency': 350, 'Mid-range Shot Tendency': 351, 'Three-point Shot Tendency': 352, 'Drive Tendency': 353, 'Post Up Tendency': 354, 'Alley-oop Tendency': 355}
 CODE_PROOFS = {'TEAMDATA::SetLineupPlayerByIndex': (49386816, 1424, 'd0edb11ead13e2fde4e5c1ccadcfceba852ce5664f367619560953ea2340987d'), 'TEAMDATA::SetStaff_Internal': (49855904, 905, 'bfa49f588e871bc9b78fd2f66b53aaab389a4765299e20bd6e7d83514b6eb4cc'), 'STAFFDATA::SetCoachAttribute': (49808800, 584, '2428944047ae15a530df46485d138893b5c57a239a0fefadda3a34736a92822f'), 'PLAYERDATA::SetPlayingTime': (37055168, 211, '8c6571c5d7848e7ee9b434800b72241ede72305c2e890487c6053cdf989fa96f')}
@@ -51,6 +59,32 @@ COACH_SYSTEM_FIELDS = ('Balanced Proficiency', 'Grit and Grind Proficiency', 'Pa
 COACH_RATING_FIELDS += COACH_SYSTEM_FIELDS
 COACH_FIELDS.update({'Balanced Proficiency': 368, 'Grit and Grind Proficiency': 369, 'Pace and Space Proficiency': 370, 'Perimeter Proficiency': 371, 'Post Proficiency': 372, 'Triangle Proficiency': 373, 'Seven Seconds Proficiency': 374, 'Defense First Proficiency': 375})
 COACH_PROPERTY_NAMES += ('SystemBalanced', 'SystemGritAndGrind', 'SystemPaceAndSpace', 'SystemPerimeter', 'SystemPost', 'SystemTriangle', 'SystemSevenSeconds', 'SystemDefenseFirst')
+COACH_DIAGNOSTIC_PROPERTIES = {
+    'BenchDepth': (0x158, 144903968, 'b6d6e90911c0ab8e58010000010000000008000401000000'),
+    'BenchUtilization': (0x150, 144903648, 'db46c39411c0ab8e50010000010000000008000401000000'),
+    'PreferencePlayerAge': (0x152, 144903728, '012bb8f111c0ab8e52010000010000000008000401000000'),
+    'PreferenceSystemProficiency': (0x183, 144905968, '7ccd080d11c0ab8e83010000010000000008000401000000'),
+}
+PROPERTY_PROOFS.update({name: (rva, header) for name, (_, rva, header) in COACH_DIAGNOSTIC_PROPERTIES.items()})
+POE_PROPERTIES = {
+    'POEDefense': (144902888, 'f6fdbcb3ec374e4544010000040000000005002701000000'),
+    'POEDefense2': (144902928, 'd955b84eec374e4544010000040000000005052701000000'),
+    'POEDefense3': (144902968, '4f65bf39ec374e45440100000400000000050a2701000000'),
+    'POEOffense': (144903008, 'a2db2f37ec374e45440100000400000000050f2701000000'),
+    'POEOffense2': (144903048, '12533a22ec374e4544010000040000000005142701000000'),
+    'POEOffense3': (144903088, '84633d55ec374e4544010000040000000005192701000000'),
+}
+PROPERTY_PROOFS.update(POE_PROPERTIES)
+POE_LABELS = (
+    'No Preference', 'Get to Basket', 'Get Shooters Open', 'Feed the Post',
+    'Pick and Roll Offense', 'Neutral Offense Focus', 'Run Offense Through Scorer',
+    'Patient Offense', 'Neutral Offense Tempo', 'Shoot at Will', 'Crash Offensive Boards',
+    'Neutral Offense Rebound', 'Limit Transition', 'Protect Paint', 'Neutral Defense Focus',
+    'Limit Perimeter Shots', 'Play Conservative', 'Neutral Defense Tempo', 'Play Physical',
+    'Crash Defensive Boards', 'Neutral Defense Rebound', 'Run in Transition',
+)
+POE_TABLE_RVA = 144898928
+POE_TABLE_HASH = '617bf3c47e9bc61613c7281afc99954bda279154bf9b9ed72ca044550f3d3f5e'
 PROPERTY_PROOFS.update({
     'SystemBalanced': (144904928, 'a8e65d6e11c0ab8e70010000010000000008000401000000'),
     'SystemGritAndGrind': (144904968, '99d80f3511c0ab8e71010000010000000008000401000000'),
@@ -64,22 +98,162 @@ PROPERTY_PROOFS.update({
 CODE_PROOFS["STAFFDATA::SetSystemAbilityByIndex"] = (49809696, 258, '8931d2da371500a7f1195718eda8651adf8ec86675731b3b86d28042c4d3d39f')
 DISPATCH_PROOFS["STAFFDATA::SetSystemAbilityByIndex:0"] = (124993976, 32, '2a8ffba3a888c64440ef390d4e81c4bb9fa3e36e08b53e55082b6522c862d62f')
 
+# Head coach Coaching -> Playbook selection: STAFFDATA PlaybookID, 9 bits at
+# +0x122. Confirmed 2026-11-29 on 6AFF76E7 by switching one team between both
+# '03 Lakers entries (230 and 57) with no other team changing. Read only.
+PLAYBOOK_ID_OFFSET, PLAYBOOK_ID_BITS = 0x122, 9
+PROPERTY_PROOFS['PlaybookID'] = (144901008, 'cf55ebac4aa0f99822010000020000000009001701000000')
+
+# Build 6AFF76E7:42B86000. Located offline in the executable file, 2026-11-29:
+# - All 47 property descriptors above, PlaybookID included, are byte-identical
+#   at one uniform +0x22F90 shift.
+# - The POE label table is byte-identical at the same shift.
+# - Each code proof below was rebuilt from the saved 6AD2E48C instruction audit,
+#   which matches the pinned old digest. It has a unique match in the new .text
+#   when only RIP-relative and branch displacements are ignored. Each hash pins
+#   the new build's own bytes.
+# SetLineupPlayerByIndex is pinned separately (see its entry). The dispatch
+# tables and the team deserializer were not relocated, so coach defaults
+# ('coaching') and coaching writes stay off on this build. Rotation, staff, coach diagnostics,
+# emphasis, and playbook are read only.
+NEW_TEAM_BUILD = '6aff76e7:42b86000'
+PROPERTY_RVA_DELTAS = {TEAM_BUILD: 0, NEW_TEAM_BUILD: 0x22F90}
+BUILD_CODE_PROOFS = {
+    TEAM_BUILD: CODE_PROOFS,
+    NEW_TEAM_BUILD: {
+        'TEAMDATA::SetStaff_Internal': (49921024, 905, '198688c277ab4531bace300b13cc352e5156491ef070a424227de66bdef22080'),
+        'STAFFDATA::SetCoachAttribute': (49872688, 584, '727b9c3f3d0c395afea4d7aad1f59b7e41c5888eeebf7f3c6be2fea8fc0a562f'),
+        'STAFFDATA::SetAttribute': (49871568, 247, '42328bb06708b3d12f4539b3420dbaafef0dda9a9e702a7c6444521b4cb78235'),
+        'STAFFDATA::SetSystemAbilityByIndex': (49873584, 258, 'd9315115fe5a14db5cbfad691556d68c621a3d51b725613a23298f4a1331bf79'),
+        'PLAYERDATA::SetPlayingTime': (37106784, 211, 'cdc03b77d501ab8bd2c2c5ed8c7763a28bad788b672798d323d491b694672135'),
+        # Recompiled in this build, so it is not byte-equivalent and has no masked
+        # match. It is identified as the only code that references the
+        # 'TEAMDATA::SetLineupPlayerByIndex' string (at 0x2F28F5D). It keeps the
+        # same 5-way dispatch and 20-slot bound (cmp r8d, 0x14). The hash covers
+        # the whole function per .pdata (0x2F28E40-0x2F294AE).
+        'TEAMDATA::SetLineupPlayerByIndex': (49450560, 1646, 'fb3bc21028e14872a58464981208046325f195dc8c3a70b9b320e6decc177f0b'),
+    },
+}
+# 6AFF76E7 switch tables (2026-11-30, offline): each was found as the same-position
+# RIP-relative lea in the relocated function. Every entry resolves to the same
+# offset from the function start as in 6AD2E48C, so the property dispatch is
+# unchanged. Pinned to the new bytes.
+BUILD_DISPATCH_PROOFS = {
+    TEAM_BUILD: DISPATCH_PROOFS,
+    NEW_TEAM_BUILD: {
+        'STAFFDATA::SetAttribute:0': (125117908, 28, '59523e19b07572fec808ff608ae667781e4697f1809d2114c040fdb53f0bc562'),
+        'STAFFDATA::SetCoachAttribute:0': (125118060, 96, '00d61b3c87013660e230ad642537bb7b38a688d7ce716342e9cee28c14721049'),
+        'STAFFDATA::SetCoachAttribute:1': (125118156, 28, '857205c0430f074ffbbad1c0f0b2c3d13eae793c6d74a93edc14d027870dc34f'),
+        'STAFFDATA::SetSystemAbilityByIndex:0': (125118216, 32, 'd725ab3b650aea155bd67f5473199c243d08b4bf6de60203db7c82f4ebe67bda'),
+    },
+}
+BUILD_DESERIALIZER_PROOFS = {TEAM_BUILD: TEAM_DESERIALIZER_PROOF}
+
+# Coach choice fields written as masked bit fields of the head coach record.
+# 6AD2E48C code: TEAMDATA::SetPlaybookID writes only (team +0xF70)[0] +0x122,
+# masked to 9 bits, for IDs below 0x171. The POE copiers store each emphasis
+# as a 5-bit slot of the +0x144 dword for values below 0x16, with no other side
+# effects. Row-to-slot order was confirmed on 6AFF76E7 against the user's
+# Coaching screen for Nick Nurse's 76ers (2026-11-29/30). Choices use the
+# Russell Cup labels with the native IDs from docs/team-mapping-notes.md.
+# Neither field type is writable on a build without a choice table here.
+COACH_CHOICE_FIELDS = {  # name: (offset, size, shift, bits, native upper bound)
+    'Playbook': (0x122, 2, 0, 9, 0x171),
+    'Offensive Focus': (0x144, 4, 15, 5, 0x16),
+    'Offensive Tempo': (0x144, 4, 20, 5, 0x16),
+    'Offensive Rebounding': (0x144, 4, 25, 5, 0x16),
+    'Defensive Focus': (0x144, 4, 0, 5, 0x16),
+    'Defensive Aggression': (0x144, 4, 5, 5, 0x16),
+    'Defensive Rebounding': (0x144, 4, 10, 5, 0x16),
+}
+_PLAYBOOK_LABELS = (
+    [(name, index) for index, name in enumerate((
+        '76ers', 'Bucks', 'Bulls', 'Cavaliers', 'Celtics', 'Clippers', 'Grizzlies', 'Hawks', 'Heat', 'Hornets',
+        'Jazz', 'Kings', 'Knicks', 'Lakers', 'Magic', 'Mavericks', 'Nets', 'Nuggets', 'Pacers', 'Pelicans',
+        'Pistons', 'Raptors', 'Rockets', 'Spurs', 'Suns', 'Thunder', 'Timberwolves', 'Trailblazers', 'Warriors'))] +
+    [('Wizards', 38), ('Standard', 39), ('Team Playbook 1', 57), ('Team Playbook 2', 58),
+     ('65 Celtics', 65), ('65 Lakers', 66), ('71 Bucks', 67), ('71 Lakers', 68), ('71 Hawks', 69), ('72 Lakers', 70),
+     ('85 76ers', 147), ('85 Bucks', 148), ('86 Bulls', 149), ('86 Hawks', 151), ('89 Bulls', 154),
+     ('90 Cavaliers', 155), ('91 Hawks', 156), ('91 Bulls', 159), ('91 Warriors', 164), ('91 Trailblazers', 178),
+     ('93 Bulls', 184), ('93 Hornets', 185), ('94 Rockets', 186), ('94 Nuggets', 187),
+     ('95 Knicks (might get banned)', 188), ('95 Magic', 189), ('96 Bulls', 190), ('96 Sonics', 191),
+     ('98 Bulls', 192), ('98 Jazz', 193), ('98 Lakers', 194), ('00 Raptors', 198), ('01 76ers', 199),
+     # '03 Lakers' is the historical entry (230), confirmed live. 57 is the
+     # first team slot, which this roster happens to display as '03 Lakers.
+     ('03 Mavericks', 229), ('03 Lakers', 230), ('03 Sonics', 231), ('03 Wizards', 232), ('04 Timberwolves', 235),
+     ('06 Lakers', 239), ('06 Heat', 241), ('07 Cavaliers', 242), ('07 Lakers', 243), ('08 Celtics', 246),
+     ('08 Lakers', 248), ('10 Lakers', 262), ('13 Heat', 283), ('82 Georgetown', 314), ('82 North Carolina', 315),
+     ('84 Team USA', 316), ('84 NBA Stars', 317), ('88 Hawks', 318), ('88 Lakers', 319),
+     ('Freelance Practice', 330), ('Midnight', 331)])
+COACH_CHOICES = {
+    NEW_TEAM_BUILD: {
+        'Playbook': dict(_PLAYBOOK_LABELS),
+        'Offensive Focus': {'No Preference': 0, 'Get To The Basket': 1, 'Get Shooters Open': 2, 'Feed The Post': 3,
+                            'Pick & Roll Offense': 4, 'Neutral Offensive Focus': 5, 'Play Through Star': 6},
+        'Offensive Tempo': {'No Preference': 0, 'Patient Offense': 7, 'Average Tempo': 8, 'Shoot At Will': 9},
+        'Offensive Rebounding': {'No Preference': 0, 'Crash Offensive Glass': 10,
+                                 'Some Crash, Others Run Back': 11, 'Limit Transition': 12},
+        'Defensive Focus': {'No Preference': 0, 'Protect The Paint': 13, 'Neutral Defensive Focus': 14,
+                            'Limit Perimeter Shots': 15},
+        'Defensive Aggression': {'No Preference': 0, 'Conservative Defense': 16,
+                                 'Neutral Defensive Aggression': 17, 'Play Physical Defense': 18},
+        'Defensive Rebounding': {'No Preference': 0, 'Crash Defensive Glass': 19, 'Some Crash, Others Run': 20,
+                                 'Run In Transition': 21},
+    },
+}
+
+
+def coach_choice_options(build, name):
+    return COACH_CHOICES.get((build or '').casefold(), {}).get(name)
+
+
+def read_coach_value(raw, name):
+    if name in COACH_CHOICE_FIELDS:
+        offset, size, shift, bits, _ = COACH_CHOICE_FIELDS[name]
+        return (int.from_bytes(raw[offset:offset + size], 'little') >> shift) & ((1 << bits) - 1)
+    return raw[COACH_FIELDS[name]]
+
+
+def write_coach_value(buffer, name, value):
+    if name in COACH_CHOICE_FIELDS:
+        offset, size, shift, bits, _ = COACH_CHOICE_FIELDS[name]
+        mask = ((1 << bits) - 1) << shift
+        word = int.from_bytes(buffer[offset:offset + size], 'little')
+        buffer[offset:offset + size] = ((word & ~mask) | (value << shift)).to_bytes(size, 'little')
+    else:
+        buffer[COACH_FIELDS[name]] = value
+
+
+def coach_value_recognized(build, raw, name):
+    """True when the current value is inside the native setter's own bound."""
+    if name in COACH_CHOICE_FIELDS:
+        return coach_choice_options(build, name) is not None and read_coach_value(raw, name) < COACH_CHOICE_FIELDS[name][4]
+    return raw[COACH_FIELDS[name]] <= 100
+BUILD_POE_TABLES = {TEAM_BUILD: POE_TABLE_RVA, NEW_TEAM_BUILD: POE_TABLE_RVA + 0x22F90}
+
 
 def verified_team_sections(process, profile):
-    if process.build.casefold() != TEAM_BUILD or profile.stride != 0x4F8:
+    build = process.build.casefold()
+    if build not in BUILD_CODE_PROOFS or profile.stride != 0x4F8:
         return set()
     code_ok, property_ok = {}, {}
-    for name, (rva, size, digest) in CODE_PROOFS.items():
+    build_code = BUILD_CODE_PROOFS[build]
+    for name in CODE_PROOFS:
+        if name not in build_code:
+            code_ok[name] = False
+            continue
+        rva, size, digest = build_code[name]
         try:
             raw = process.read(process.module_base + rva, size)
             code_ok[name] = len(raw) == size and hashlib.sha256(raw).hexdigest() == digest
         except (RosterError, OSError):
             code_ok[name] = False
+    delta = PROPERTY_RVA_DELTAS[build]
     for name, (rva, encoded) in PROPERTY_PROOFS.items():
         expected = bytes.fromhex(encoded)
         try:
-            raw = process.read(process.module_base + rva, len(expected))
-            if name in COACH_PROPERTY_NAMES:
+            raw = process.read(process.module_base + rva + delta, len(expected))
+            if name in COACH_PROPERTY_NAMES or name in COACH_DIAGNOSTIC_PROPERTIES:
                 # Startup resolves uint8_t/uint32_t aliases to canonical u8/u32.
                 property_ok[name] = (len(raw) == 24 and raw[:4] == expected[:4] and raw[8:] == expected[8:] and
                                      int.from_bytes(raw[4:8], 'little') in
@@ -89,13 +263,22 @@ def verified_team_sections(process, profile):
                 property_ok[name] = raw == expected
         except (RosterError, OSError):
             property_ok[name] = False
-    dispatch_ok = True
-    for rva, size, digest in DISPATCH_PROOFS.values():
+    dispatch_proofs = BUILD_DISPATCH_PROOFS.get(build)
+    dispatch_ok = dispatch_proofs is not None
+    for rva, size, digest in (dispatch_proofs or {}).values():
         try:
             dispatch_ok = dispatch_ok and hashlib.sha256(process.read(process.module_base + rva, size)).hexdigest() == digest
         except (RosterError, OSError):
             dispatch_ok = False
     enabled = set()
+    if build in BUILD_DESERIALIZER_PROOFS:
+        rva, size, digest = BUILD_DESERIALIZER_PROOFS[build]
+        try:
+            raw = process.read(process.module_base + rva, size)
+            if len(raw) == size and hashlib.sha256(raw).hexdigest() == digest:
+                enabled.add('special_team_index')
+        except (RosterError, OSError):
+            pass
     field = profile.fields.get(('advanced', 'PLAYINGTIME'))
     if (code_ok['TEAMDATA::SetLineupPlayerByIndex'] and code_ok['PLAYERDATA::SetPlayingTime'] and field and
             (field.offset, field.bits, field.shift, field.kind) == (0x12C, 7, 15, 'bits')):
@@ -103,6 +286,17 @@ def verified_team_sections(process, profile):
     if (code_ok['TEAMDATA::SetStaff_Internal'] and
             all(property_ok.get(k) for k in ('FirstName', 'LastName', 'Job', 'STAFFDATA_JOB'))):
         enabled.add('staff')
+        if all(property_ok[name] for name in COACH_DIAGNOSTIC_PROPERTIES):
+            enabled.add('coach_diagnostics')
+        if all(property_ok[name] for name in POE_PROPERTIES):
+            try:
+                table = process.read(process.module_base + BUILD_POE_TABLES[build], 12 * len(POE_LABELS))
+                if hashlib.sha256(table).hexdigest() == POE_TABLE_HASH:
+                    enabled.add('coach_emphasis')
+            except (RosterError, OSError):
+                pass
+        if property_ok.get('PlaybookID'):
+            enabled.add('coach_playbook')
         if (code_ok['STAFFDATA::SetCoachAttribute'] and code_ok['STAFFDATA::SetAttribute'] and
                 code_ok['STAFFDATA::SetSystemAbilityByIndex'] and dispatch_ok and
                 all(property_ok.get(k) for k in COACH_PROPERTY_NAMES)):
@@ -146,7 +340,7 @@ def populate_team_sections(process, profile, base, players, records, teams, snap
         if not group:
             continue
         pointer = int.from_bytes(records[group[0]['player_id']][0x60:0x68], 'little')
-        if not 0x10000 <= pointer <= 0x7FFFFFFFFFFF - 0x1070 or pointer % 8:
+        if not 0x10000 <= pointer <= 0x7FFFFFFFFFFF - (SPECIAL_TEAM_INDEX_OFFSET + 1) or pointer % 8:
             continue
         try:
             header = process.read(pointer, 0x358)
@@ -165,12 +359,24 @@ def populate_team_sections(process, profile, base, players, records, teams, snap
             if len(fresh_records) != len(expected):
                 continue
             sections = {}
+            identity_bytes = None
+            if 'special_team_index' in enabled:
+                try:
+                    size = SPECIAL_TEAM_INDEX_OFFSET - ORIGINAL_TEAM_TYPE_OFFSET + 1
+                    raw_identity = process.read(pointer + ORIGINAL_TEAM_TYPE_OFFSET, size)
+                    if len(raw_identity) == size:
+                        identity_bytes = raw_identity
+                except (RosterError, OSError):
+                    pass
             if 'rotation' in enabled:
                 field = profile.fields['advanced', 'PLAYINGTIME']
                 minutes = {by_address[address]: field.decode(fresh_records[address]) for address in members}
                 sections['rotation'] = {'player_ids': [by_address[a] for a in members], 'minutes': minutes,
                                         'total_minutes': sum(minutes.values()), 'read_only': True, 'source': 'game'}
             coach, coach_pointer = None, None
+            coach_diagnostics = None
+            coach_emphasis = None
+            coach_playbook = None
             if 'staff' in enabled:
                 try:
                     slots_raw = process.read(pointer + TEAM_STAFF_OFFSET, 32 * 8)
@@ -191,12 +397,37 @@ def populate_team_sections(process, profile, base, players, records, teams, snap
                             continue
                     if process.read(pointer + TEAM_STAFF_OFFSET, len(slots_raw)) == slots_raw:
                         sections['staff'] = {'entries': staff, 'read_only': True, 'source': 'game'}
+                        if 'coach_diagnostics' in enabled and coach:
+                            coach_diagnostics = {name: coach[1][offset]
+                                                 for name, (offset, _, _) in COACH_DIAGNOSTIC_PROPERTIES.items()}
+                        if 'coach_emphasis' in enabled and coach:
+                            packed = int.from_bytes(coach[1][0x144:0x148], 'little')
+                            coach_emphasis = {}
+                            for slot, name in enumerate(POE_PROPERTIES):
+                                value = (packed >> (5 * slot)) & 31
+                                entry = {'value': value}
+                                if value < len(POE_LABELS):
+                                    entry['label'] = POE_LABELS[value]
+                                coach_emphasis[name] = entry
+                        if 'coach_playbook' in enabled and coach:
+                            raw_id = int.from_bytes(coach[1][PLAYBOOK_ID_OFFSET:PLAYBOOK_ID_OFFSET + 2], 'little')
+                            coach_playbook = raw_id & ((1 << PLAYBOOK_ID_BITS) - 1)
                         if 'coaching' in enabled and coach:
                             values = {name: coach[1][offset] for name, offset in COACH_FIELDS.items()
                                       if coach[1][offset] <= 100}
+                            choices = {}
+                            for name in COACH_CHOICE_FIELDS:
+                                options = coach_choice_options(process.build, name)
+                                needed = 'coach_playbook' if name == 'Playbook' else 'coach_emphasis'
+                                if options and needed in enabled:
+                                    choices[name] = options
+                                    values[name] = read_coach_value(coach[1], name)
                             sections['coaching'] = {'values': values, 'coach': coach[0]['name'],
                                                     'read_only': True, 'source': 'coach_defaults',
-                                                    'field_order': list(COACH_FIELDS), 'rating_fields': list(COACH_RATING_FIELDS)}
+                                                    'field_order': list(choices) + list(COACH_FIELDS),
+                                                    'rating_fields': list(COACH_RATING_FIELDS)}
+                            if choices:
+                                sections['coaching']['choices'] = choices
                 except (RosterError, OSError, struct.error):
                     pass
             # Avoid combining a moved team or changed minutes with old members.
@@ -211,6 +442,24 @@ def populate_team_sections(process, profile, base, players, records, teams, snap
                     stable = False
                     break
             if stable:
+                if coach_diagnostics is not None:
+                    team.setdefault('metadata', {})['coach_property_diagnostics'] = coach_diagnostics
+                if coach_emphasis is not None:
+                    team.setdefault('metadata', {})['coach_emphasis_diagnostics'] = coach_emphasis
+                if coach_playbook is not None:
+                    team.setdefault('metadata', {})['coach_playbook_id'] = coach_playbook
+                if identity_bytes is not None:
+                    try:
+                        if process.read(pointer + ORIGINAL_TEAM_TYPE_OFFSET, len(identity_bytes)) == identity_bytes:
+                            metadata = team.setdefault('metadata', {})
+                            metadata['special_team_data_index'] = int.from_bytes(identity_bytes[-1:], 'little', signed=True)
+                            original_type = (int.from_bytes(identity_bytes[:4], 'little') >> 15) & 0x3F
+                            if original_type < 0x24:
+                                metadata['original_team_type'] = original_type
+                            start = ORIGINAL_TEAM_ID_CANDIDATE_OFFSET - ORIGINAL_TEAM_TYPE_OFFSET
+                            metadata['original_team_id_candidate'] = int.from_bytes(identity_bytes[start:start + 2], 'little')
+                    except (RosterError, OSError):
+                        pass
                 team.update(sections)
                 if snapshots is not None and 'coaching' in sections:
                     snapshots[team['team_id']] = {'team_pointer': pointer, 'coach_pointer': coach_pointer,
@@ -225,4 +474,7 @@ def populate_team_sections(process, profile, base, players, records, teams, snap
         for team in teams:
             for key in ('rotation', 'coaching', 'staff'):
                 team.pop(key, None)
+            for key in ('special_team_data_index', 'original_team_type', 'original_team_id_candidate',
+                        'coach_property_diagnostics', 'coach_emphasis_diagnostics', 'coach_playbook_id'):
+                team.get('metadata', {}).pop(key, None)
 

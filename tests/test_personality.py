@@ -52,7 +52,7 @@ def test_original_badge_approval_layout_is_unchanged(profile):
 
 
 def make_game(tmp_path):
-    game = FakeGame(tmp_path)
+    game = FakeGame(tmp_path, build=BUILD)
     game.memory.build = BUILD
     game.memory.data[:game.profile.stride] = bytes([0xA5] * game.profile.stride)
     for name in NAMES:

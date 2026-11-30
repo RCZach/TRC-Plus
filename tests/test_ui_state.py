@@ -319,7 +319,7 @@ def test_player_list_uses_overall_and_distinguishes_unknown_teams():
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const source=fs.readFileSync('src/trace_app/ui/app.js','utf8');
 const context=vm.createContext({roster:{teams:[{team_id:'atl',name:'Atlanta Hawks'}]}});
-vm.runInContext(source.slice(source.indexOf('function teamName('),source.indexOf('function current(')),context);
+vm.runInContext(source.slice(source.indexOf('function displayName('),source.indexOf('function current(')),context);
 assert.strictEqual(context.playerOverall({metadata:{overall:88},attributes:{Speed:20}}),'88');
 assert.strictEqual(context.playerOverall({attributes:{Speed:99}}),'—');
 assert.strictEqual(context.playerOverall({metadata:{overall:null}}),'—');
@@ -439,7 +439,7 @@ const controls=new Map();
 const get=id=>{if(!controls.has(id))controls.set(id,{showModal(){this.open=true;}});return controls.get(id);};
 const roster={players:[],teams:[]};
 const context=vm.createContext({$:get,gameBusy:false,livePending:0,liveTimers:new Map(),
- roster,syncPreviewRoster:null,syncWarnings:[],gameStatus:{connected:true},
+ roster,syncPreviewRoster:null,syncWarnings:[],loadWarnings:[],gameStatus:{connected:true},
  document:{querySelector(){return null;}},setTrcSyncStatus(){},updateGameStatus(){},
  showGameChanges(){},showGameWarnings(){},toast(message){throw Error(message);},
  api:async path=>{assert.strictEqual(path,'/api/game/preview');return {
@@ -463,29 +463,36 @@ def test_website_sync_stages_without_writing_and_preserves_match_warnings():
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const source=fs.readFileSync('src/trace_app/ui/app.js','utf8');
 const controls=new Map();
-const get=id=>{if(!controls.has(id))controls.set(id,{});return controls.get(id);};
+const get=id=>{if(!controls.has(id))controls.set(id,{showModal(){this.open=true;}});return controls.get(id);};
 const calls=[];
-const initial={players:[{player_id:'game-1',name:'Zachary James Jr.'}],teams:[]};
-const merged={players:[{player_id:'game-1',name:'Zachary James Jr.',attributes:{Speed:80}}],teams:[]};
+const metadata={overall:40,overall_source:'game'};
+const initial={players:[{player_id:'game-1',name:'Zachary James Jr.',metadata},
+ {player_id:'game-2',name:'Unmatched Player',team_id:'MIN',metadata},
+ {player_id:'game-3',name:'NBA Player',team_id:'MIN',metadata:{...metadata,overall:80}}],
+ teams:[{team_id:'MIN',name:'Minnesota Timberwolves'}]};
+const merged={...initial,players:[{...initial.players[0],attributes:{Speed:80}},...initial.players.slice(1)]};
 const scoped={players:[{player_id:'game-1',name:'Zachary James Jr.',attributes:{Speed:80}}],teams:[]};
-let previews=0;
+let previews=0,emptyExport=false,shownWarnings=[];
 get('game-preview').onclick=async()=>{previews++;assert.strictEqual(context.gameBusy,false);};
 const context=vm.createContext({$:get,gameBusy:false,livePending:0,liveTimers:new Map(),
  gameLoaded:true,gameStatus:{connected:true},roster:initial,gamePlan:null,workspaceNeedsSave:false,
- syncWarnings:[],syncPreviewRoster:null,trcMatchedIds:new Set(),trcMatchesKnown:false,showTrcMatches:false,
+ syncWarnings:[],loadWarnings:['Load gap.'],syncPreviewRoster:null,trcMatchedIds:new Set(),trcMatchesKnown:false,showTrcMatches:false,
  dirtyRecords:new Set(),stopLiveLocally(){calls.push('stop-live');},
  updateLiveControls(){},updateGameStatus(){},setView(){},toast(){},
+ displayName:team=>team.name,showGameChanges(){},showGameWarnings(warnings){shownWarnings=Array.from(warnings);},
  setTrcSyncStatus(message){get('trc-sync-status').textContent=message;},
  api:async(path,body)=>{calls.push(path);
-  if(path==='/api/trc/export'){assert.deepStrictEqual(Array.from(body.names),['Zachary James Jr.']);return {roster:{players:[{name:'Zachary James Jr'},{name:'Missing Player'}]}};}
+  if(path==='/api/trc/export'){assert.deepStrictEqual(Array.from(body.names),initial.players.map(player=>player.name));return {roster:{players:emptyExport?[]:[{name:'Zachary James Jr'},{name:'Missing Player'}]}};}
   if(path==='/api/import'){assert.strictEqual(body.merge,true);return {roster:merged,sync_roster:scoped,warnings:['Missing Player: skipped.'],matched_player_ids:['game-1']};}
   if(path==='/api/game/live'){assert.strictEqual(body.enabled,false);return {};}
   throw Error('Unexpected request: '+path);
  }});
+vm.runInContext(source.slice(source.indexOf('function trcUnmatchedWarnings('),source.indexOf('function appendGameWarnings(')),context);
 vm.runInContext(source.slice(source.indexOf('const showGamePreview='),source.indexOf("$('apply-game').onclick=")),context);
 (async()=>{await get('trc-sync').onclick();
  assert.strictEqual(previews,1);assert.strictEqual(context.roster,merged);
- assert.strictEqual(context.syncWarnings[0],'Missing Player: skipped.');
+ const unmatched='Unmatched Player (Minnesota Timberwolves): 40 OVR in the loaded roster. No unique TRC match; skipped.';
+ assert.deepStrictEqual(Array.from(context.syncWarnings),[unmatched,'Missing Player: skipped.']);
  assert.strictEqual(context.syncPreviewRoster,scoped);
  assert.strictEqual(context.gameBusy,false);assert.strictEqual(context.workspaceNeedsSave,true);
  assert.strictEqual(context.showTrcMatches,true);
@@ -494,6 +501,11 @@ vm.runInContext(source.slice(source.indexOf('const showGamePreview='),source.ind
  assert.deepStrictEqual(Array.from(context.dirtyRecords),['players:game-1']);
  assert.deepStrictEqual(calls,['/api/trc/export','/api/import','/api/game/live','stop-live']);
  assert.strictEqual(get('trc-sync-status').textContent,'');
+ emptyExport=true;calls.length=0;await get('trc-sync').onclick();
+ assert.deepStrictEqual(calls,['/api/trc/export']);
+ assert.deepStrictEqual(shownWarnings,['Load gap.','Zachary James Jr.: 40 OVR in the loaded roster. No unique TRC match; skipped.',unmatched]);
+ assert.strictEqual(get('game-dialog').open,true);assert.strictEqual(get('apply-game').disabled,true);
+ assert.strictEqual(context.roster,merged);
 })().catch(error=>{console.error(error);process.exitCode=1;});
 """
     result = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=10)

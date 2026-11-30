@@ -50,7 +50,7 @@ def test_named_options_keep_setter_bounds_and_observed_labels():
 
 
 def test_unknown_injury_type_does_not_authorize_duration_write(tmp_path):
-    game = FakeGame(tmp_path, writes=True)
+    game = FakeGame(tmp_path, writes=True, build='6AD2E48C:36532000')
     game.memory.build = game.expected_build = '6AD2E48C:36532000'
     for name, value in [('INJURY1TYPE', 255), ('INJURY1STATUS', 4)]:
         replace(game.profile.fields['advanced', name], writable=True).encode(game.memory.data, value)

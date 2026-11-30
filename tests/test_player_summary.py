@@ -31,6 +31,7 @@ def test_observed_player_summary(profile, primary, secondary, overall, expected_
     assert summary['overall'] == expected_overall
     assert summary['team_status'] == 'unknown'
     assert 'position' not in player_summary(profile, record, 'OTHER:BUILD')
+    assert player_summary(profile, record, '6AFF76E7:42B86000') == summary
 
 
 @pytest.mark.parametrize('value,valid', [(76.0, False), (float('nan'), True), (float('inf'), True), (0, True), (150, True)])

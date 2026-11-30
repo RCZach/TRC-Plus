@@ -47,12 +47,21 @@ releases.
   guarantees intact when modifying write paths.
 - Imports and previews must not write to the game implicitly. A JSON save is
   separate from saving roster changes inside NBA 2K27.
-- NBA 2K27 uses Easy Anti-Cheat. The user observed the game exit after an agent
-  launched Cheat Engine while the game was open, even though no process was
-  attached. Do not launch Cheat Engine, debuggers, memory scanners, or other
-  instrumentation alongside a running game for Trace research. Use offline
-  data, existing exports, and user-provided game screenshots for mapping
-  investigations. Do not disable or work around anti-cheat protections.
+- NBA 2K27 uses Easy Anti-Cheat. The user runs the game in offline mode with
+  EAC disabled for Trace research. Read-only live research of the running game
+  through Trace's own process reader is allowed when the user says the game is
+  open. Examples: reading candidate pointers, counts, and records to confirm a
+  mapping. The game occasionally crashes or shows the code-of-conduct screen.
+  The user accepts that and relaunches. Record live findings, and the build
+  they apply to, in the docs.
+- Still ask the user before launching Cheat Engine, debuggers, memory scanners,
+  or other external instrumentation. The game once exited after an agent
+  launched Cheat Engine while it was open, even though no process was attached.
+  Agents must not disable or work around anti-cheat themselves.
+- Live research never relaxes write safety. Every game write still needs the
+  user's explicit approval and the reviewed, build-validated, journaled,
+  read-back, and rollback-capable path. Never write a candidate value just to
+  test a mapping.
 - Do not commit personal rosters, connection settings, recovery logs, or
   machine-specific data. Follow `.gitignore` and packaging exclusions.
 

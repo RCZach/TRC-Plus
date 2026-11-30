@@ -69,7 +69,7 @@ def test_body_readouts_never_enter_record_write_mapping():
 
 def test_preview_ignores_unchanged_body_readouts_but_reports_edits(tmp_path):
     game = GameConnection(json.loads(DEFAULT_PROFILE.read_text()), values_path=tmp_path / 'values.json')
-    game.identity = {'build': BODY_BUILD, 'writes_enabled': False}
+    game.identity = {'build': BODY_BUILD, 'can_write': False, 'writes_enabled': False}
     game.status = lambda: game.identity
     game.records = {'game-0': bytes(game.profile.stride)}
     game.body_values = {'game-0': {'Height': 75}}

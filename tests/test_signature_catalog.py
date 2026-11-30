@@ -159,7 +159,7 @@ def test_ambiguous_symbols_are_not_choices_or_resolvable(monkeypatch):
 
 
 def configured_game(tmp_path):
-    game = FakeGame(tmp_path, writes=True)
+    game = FakeGame(tmp_path, writes=True, build=BUILD)
     game.memory.build = game.expected_build = BUILD
     game.identity = game.status()
     return game

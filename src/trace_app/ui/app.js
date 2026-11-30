@@ -13,6 +13,7 @@ let workspaceNeedsSave=false, dirtyRecords=new Set();
 let desktopUpdates=false, updateBusy=false;
 let liveEnabled=false, livePending=0, liveQueue=Promise.resolve(), liveTimers=new Map(), gameValues=new Map(), teamGameValues=new Map(), undoCount=0, redoCount=0;
 let syncWarnings=[];
+let loadWarnings=[];
 let syncPreviewRoster=null;
 let gameWarningMessages=[],gameWarningsShown=0,gameChangesShown=0;
 const GAME_CHANGE_BATCH=100,GAME_WARNING_BATCH=50;
@@ -111,8 +112,9 @@ const idKey = kind => kind === 'players' ? 'player_id' : 'team_id';
 const element = (tag, text, cls) => {const e = document.createElement(tag); if(text !== undefined)e.textContent=text; if(cls)e.className=cls; return e;};
 function toast(message, error = false){$('toast').textContent=message;$('toast').className=error?'error':'';$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,error?9000:4500);}
 function setTrcSyncStatus(message){const status=$('trc-sync-status');status.textContent=message;status.hidden=!message;}
-function teamName(id){return roster.teams.find(t=>t.team_id===id)?.name || 'Free agent';}
-function playerTeamName(record){return roster.teams.find(t=>t.team_id===record.team_id)?.name || (record.metadata?.team_status==='unknown'||record.team_id?'Unknown team':'Free agent');}
+function displayName(record){return record?.metadata?.team_label_base_name===record?.name&&typeof record?.metadata?.team_display_name==='string'?record.metadata.team_display_name:record?.name;}
+function teamName(id){return displayName(roster.teams.find(t=>t.team_id===id)) || 'Free agent';}
+function playerTeamName(record){return displayName(roster.teams.find(t=>t.team_id===record.team_id)) || (record.metadata?.team_status==='unknown'||record.team_id?'Unknown team':'Free agent');}
 function isFreeAgent(record){return !record.team_id&&record.metadata?.team_status!=='unknown';}
 function playerOverall(record){const value=record.metadata?.overall;return Number.isInteger(value)&&value>=25&&value<=99?String(value):'\u2014';}
 function updatePlayerPosition(player,vitals){
@@ -134,7 +136,7 @@ function changes(){
    for(const key of new Set([...Object.keys(old),...Object.keys(record)])){
     if(key===idKey(kind))continue;
     const a=old[key],b=record[key];
-    if(kind==='teams'&&key==='coaching'&&a&&b&&typeof a==='object'&&typeof b==='object'){for(const field of new Set([...Object.keys(a.values||{}),...Object.keys(b.values||{})]))if(JSON.stringify(a.values?.[field])!==JSON.stringify(b.values?.[field]))rows.push({name:record.name,path:`Coaching Emphasis / ${field}`,old:a.values?.[field],value:b.values?.[field]});for(const field of new Set([...Object.keys(a),...Object.keys(b)]))if(field!=='values'&&JSON.stringify(a[field])!==JSON.stringify(b[field]))rows.push({name:record.name,path:`Coaching Emphasis / ${field}`,old:a[field],value:b[field]});continue;}
+    if(kind==='teams'&&key==='coaching'&&a&&b&&typeof a==='object'&&typeof b==='object'){for(const field of new Set([...Object.keys(a.values||{}),...Object.keys(b.values||{})]))if(JSON.stringify(a.values?.[field])!==JSON.stringify(b.values?.[field]))rows.push({name:record.name,path:`Coaching / ${coachFieldLabel(field)}`,old:a.values?.[field],value:b.values?.[field]});for(const field of new Set([...Object.keys(a),...Object.keys(b)]))if(field!=='values'&&JSON.stringify(a[field])!==JSON.stringify(b[field]))rows.push({name:record.name,path:`Coaching / ${coachFieldLabel(field)}`,old:a[field],value:b[field]});continue;}
     if(a && b && typeof a==='object' && typeof b==='object' && !Array.isArray(a) && !Array.isArray(b)){
      for(const field of new Set([...Object.keys(a),...Object.keys(b)]))if(JSON.stringify(a[field])!==JSON.stringify(b[field]))rows.push({name:record.name,path:`${categories[key]||key} / ${field}`,old:a[field],value:b[field]});
     }else if(JSON.stringify(a)!==JSON.stringify(b))rows.push({name:record.name,path:key,old:a,value:b});
@@ -169,7 +171,7 @@ function render(){
  if(view==='settings'){renderSettings();refreshStatus();return;}
  if(view==='changes'){renderChanges();refreshStatus();return;}
  const filter=$('team-filter').value;
- $('team-filter').replaceChildren(new Option('All teams',''),new Option('Free agents','__free'),new Option('Unknown team','__unknown'),...roster.teams.map(t=>new Option(t.name,t.team_id)));
+ $('team-filter').replaceChildren(new Option('All teams',''),new Option('Free agents','__free'),new Option('Unknown team','__unknown'),...roster.teams.map(t=>new Option(displayName(t),t.team_id)));
  $('team-filter').value=filter;$('team-filter').hidden=view==='teams';
  $('all-records').textContent=view==='players'?'All players':'All teams';
  $('all-records').classList.toggle('active',!showTrcMatches||view!=='players');
@@ -182,7 +184,7 @@ function render(){
 function renderList(){
  if(view!=='players'&&view!=='teams')return;
  const query=$('search').value.toLowerCase(),filter=$('team-filter').value;
- const list=roster[view].filter(r=>(`${r.name} ${r[idKey(view)]}`).toLowerCase().includes(query)&&(view!=='players'||!showTrcMatches||trcMatchedIds.has(r.player_id))&&(view!=='players'||!filter||(filter==='__free'?isFreeAgent(r):filter==='__unknown'?r.metadata?.team_status==='unknown':r.team_id===filter)));
+ const list=roster[view].filter(r=>(`${displayName(r)} ${r.name} ${r[idKey(view)]}`).toLowerCase().includes(query)&&(view!=='players'||!showTrcMatches||trcMatchedIds.has(r.player_id))&&(view!=='players'||!filter||(filter==='__free'?isFreeAgent(r):filter==='__unknown'?r.metadata?.team_status==='unknown':r.team_id===filter)));
  const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));pageIndex=Math.max(0,Math.min(pageIndex,pages-1));
  const page=list.slice(pageIndex*PAGE_SIZE,(pageIndex+1)*PAGE_SIZE),previousSelection=selected;
  if(page.length&&!page.some(record=>record[idKey(view)]===selected))selected=page[0][idKey(view)];
@@ -196,7 +198,7 @@ function renderList(){
  for(const record of page){
   const id=record[idKey(view)], row=element('tr',undefined,id===selected?'selected':'');row.tabIndex=0;row.setAttribute('aria-selected',String(id===selected));
   const cell=element('td'),person=element('div',undefined,'person'),avatar=element('div',record.name.split(/\s+/).map(w=>w[0]).slice(0,2).join(''),'avatar');
-  const label=element('div');label.append(element('strong',record.name));person.append(avatar,label);cell.append(person);row.append(cell);
+  const label=element('div');label.append(element('strong',displayName(record)));person.append(avatar,label);cell.append(person);row.append(cell);
   if(view==='players'){
    const team=roster.teams.find(t=>t.team_id===record.team_id),teamCell=element('td',team?.metadata?.abbreviation||team?.name||(isFreeAgent(record)?'FA':'\u2014'));teamCell.title=playerTeamName(record);row.append(teamCell);
    const pos=element('td');pos.append(element('span',record.metadata?.position||'—','pill'));row.append(pos);
@@ -208,14 +210,15 @@ function renderList(){
  if(previousSelection!==selected)renderInspector();
  if(view==='players')$('list-summary').title='OVR is the overall rating read from NBA 2K27; \u2014 means unavailable.';
 }
-const teamCategories={rotation:'Rotation',coaching:'Coaching Emphasis',staff:'Staff'};
+const teamCategories={rotation:'Rotation',coaching:'Coaching',staff:'Staff'};
+function coachFieldLabel(name){return name==='Lineup Form Factor'?'Lineup Performance Factor':name;}
 function hasEditableCoaching(team){return Array.isArray(team?.coaching?.writable_fields)&&team.coaching.writable_fields.length>0&&gameLoaded&&gameStatus?.connected&&teamGameValues.has(team.team_id);}
 function renderInspector(){
  if(view!=='players'&&view!=='teams')return;
  const record=current();$('record-header').replaceChildren();$('tabs').replaceChildren();$('fields').replaceChildren();$('revert-record').disabled=!record||liveEnabled||livePending>0||(view==='teams'&&!hasEditableCoaching(record));$('revert-record').textContent=view==='teams'?'Revert team changes':'Revert player changes';
  if(!record){$('field-groups').hidden=true;$('fields').append(element('div','Import a roster to start editing.','empty'));return;}
  const title=element('div',undefined,'record-title'),avatar=element('div',record.name.split(/\s+/).map(w=>w[0]).slice(0,2).join(''),'avatar'),identity=element('div',undefined,'identity');
- identity.append(element('h2',record.name),element('p',view==='players'?`${record.metadata?.position||'No position'}  /  ${playerTeamName(record)}  /  ${record.player_id}`:record.team_id));title.append(avatar,identity);$('record-header').append(title);
+ identity.append(element('h2',displayName(record)),element('p',view==='players'?`${record.metadata?.position||'No position'}  /  ${playerTeamName(record)}  /  ${record.player_id}`:record.team_id));title.append(avatar,identity);$('record-header').append(title);
  const tabs=view==='teams'?Object.keys(teamCategories):Object.keys(categories).filter(key=>key!=='identity');
  for(const key of tabs){const tab=element('button',view==='teams'?teamCategories[key]:categories[key],category===key?'active':'');tab.onclick=()=>{category=key;fieldGroup=key==='gear'?'Shoes / Gear':'';$('field-search').value='';renderInspector();};$('tabs').append(tab);}
  renderFields();
@@ -231,17 +234,33 @@ function renderTeamFields(record){
  const renderCoachValues=names=>{
   let shown=0;
   for(const name of names){
-   const value=record.coaching?.values?.[name];if(!matches(name))continue;
+   const label=coachFieldLabel(name),value=record.coaching?.values?.[name];if(!matches(label)&&!matches(name))continue;
+   const options=record.coaching?.choices?.[name];
+   if(options&&typeof options==='object'){
+    const entries=Object.entries(options).filter(([,code])=>Number.isInteger(code));
+    const known=entries.find(([,code])=>code===value);
+    if(hasEditableCoaching(record)&&record.coaching.writable_fields.includes(name)&&Number.isInteger(value)){
+     const row=element('div',undefined,'field team-readout'),select=element('select');select.setAttribute('aria-label',label);
+     if(!known)select.append(new Option(`Other (ID ${value})`,String(value)));
+     for(const [text,code] of entries)select.append(new Option(text,String(code)));
+     select.value=String(value);
+     const original=baseline.teams.find(t=>t.team_id===record.team_id)?.coaching?.values?.[name];
+     const highlight=()=>row.classList.toggle('changed',record.coaching.values[name]!==original);highlight();
+     select.onchange=()=>{cancelLiveTimer(`team:${record.team_id}`,'coaching',name);record.coaching.values[name]=Number(select.value);dirtyRecords.add(`teams:${record.team_id}`);highlight();refreshStatus();gamePlan=null;if(liveEnabled)queueTeamLiveEdit(record,name,record.coaching.values[name]);};
+     row.append(element('label',label),select);pane.append(row);
+    }else readout(label,known?known[0]:Number.isInteger(value)?`ID ${value}`:undefined);
+    shown++;continue;
+   }
    const valid=Number.isInteger(value)&&value>=0&&value<=100;
    if(hasEditableCoaching(record)&&record.coaching.writable_fields.includes(name)&&valid){
-    const row=element('div',undefined,'field team-readout'),input=element('input');input.type='number';input.min=0;input.max=100;input.step=1;input.value=value;input.setAttribute('aria-label',name);
+    const row=element('div',undefined,'field team-readout'),input=element('input');input.type='number';input.min=0;input.max=100;input.step=1;input.value=value;input.setAttribute('aria-label',label);
     const original=baseline.teams.find(t=>t.team_id===record.team_id)?.coaching?.values?.[name];
     const highlight=()=>row.classList.toggle('changed',record.coaching.values[name]!==original);highlight();
     const commit=()=>{if(liveEnabled&&input.checkValidity())queueTeamLiveEdit(record,name,record.coaching.values[name]);};
     input.oninput=()=>{cancelLiveTimer(`team:${record.team_id}`,'coaching',name);const next=Number(input.value),valid=input.value!==''&&Number.isInteger(next)&&next>=0&&next<=100;input.setCustomValidity(valid?'':'Enter a whole number from 0 to 100.');if(!valid)return;record.coaching.values[name]=next;dirtyRecords.add(`teams:${record.team_id}`);highlight();refreshStatus();gamePlan=null;if(liveEnabled){const key=liveKey(`team:${record.team_id}`,'coaching',name);liveTimers.set(key,setTimeout(()=>{liveTimers.delete(key);commit();},450));updateLiveControls();}};
     input.onchange=()=>{cancelLiveTimer(`team:${record.team_id}`,'coaching',name);commit();};input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.blur();}};
-    row.append(element('label',name),input);pane.append(row);
-   }else readout(name,valid?String(value):undefined);
+    row.append(element('label',label),input);pane.append(row);
+   }else readout(label,valid?String(value):undefined);
    shown++;
   }
   return shown;
@@ -274,6 +293,8 @@ function renderTeamFields(record){
    const label=roles[entry.role]||String(entry.role||'Staff').replaceAll('_',' ');
    if(!matches(`${label} ${entry.name}`))continue;readout(label,entry.name);shown++;
   }
+  const playbookId=record.metadata?.coach_playbook_id;
+  if(Number.isInteger(playbookId)&&matches('Coach playbook ID')){readout('Coach playbook ID',String(playbookId));shown++;}
   if(ratingNames.some(matches)){pane.append(element('p',`Coach ratings${record.coaching?.coach?' · '+record.coaching.coach:''}`,'team-source'));shown+=renderCoachValues(ratingNames);}
   if(!shown)pane.append(element('div',query?'No matching staff.':'No validated staff data is available for this team.','empty'));
  }
@@ -290,6 +311,19 @@ function renderFields(){
   fields=defined.map(f=>({name:f.id||f.name,label:f.label||f.name,offset:f.offset,bits:f.bits||f.length,kind:f.kind||'bits',writable:f.writable===true,options:f.options,verifiedBuild:f.verified_build,group:f.ui_group||(category==='accessories'?f.group?.replace(/ Accessories$/,''):undefined),minimum:f.minimum,maximum:f.maximum}));
   const known=new Set(fields.map(f=>f.name));
   for(const name of Object.keys(record[category]||{}))if(!known.has(name))fields.push({name,label:name});
+ }
+ if(category==='contract'){
+  const contractSummary=/^(YEARSLEFT|CONTRACTLENGTH|CONTRACTOPTION|EXTENSIONOPTION|SALARYYEAR[1-6]|CONTRACTINCENTIVETYPE[1-3]|CONTRACTPROMISETYPE[1-2]|RESIGNSTATUS)$/;
+  const readouts=(profile['Advanced Fields']||[])
+   .filter(field=>field.section==='Contract'&&contractSummary.test(field.id)&&Object.hasOwn(record.advanced||{},field.id))
+   .map(field=>{
+    const observed=record.metadata?.contract_labels?.[field.id];
+    const named=observed?.value===record.advanced[field.id]&&typeof observed?.label==='string';
+    return {name:field.id,label:named?field.label:`${field.label} (raw)`,sourceCategory:'advanced',readOnly:true,
+     readout:named?observed.label:undefined,
+     readOnlyReason:named?'Name from the game’s enum table.':'Raw roster value. Verify its meaning against the in-game contract screen.'};
+   });
+  fields.push(...readouts);
  }
  if(category==='vitals')fields=arrangeVitals(fields);
  if(category==='body')fields=bodyFields();
@@ -323,7 +357,7 @@ function renderFields(){
   if(category==='badges'&&field.group==='Personality')input.className='personality-choice';
   if(field.displayChoices){input.className='personality-choice';input.append(new Option('Not mapped',''),...field.displayChoices.map(label=>new Option(label,label)));if(value!==undefined)input.append(new Option(`Workspace value ${value} (unmapped)`,'workspace'));input.value=value===undefined?'':'workspace';}
   else if(field.options){input.append(new Option('Not set',''),...Object.entries(field.options).map(([label,id])=>new Option(label,String(id))));if(value!==undefined&&!Object.values(field.options).includes(value))input.append(new Option(field.kind==='college_reference'?`Current: ${value}`:`Game ID ${value} (name unknown)`,String(value)));input.value=value===undefined?'':String(value);}
-  else if(field.team){input.append(new Option('Free agent',''),...roster.teams.map(t=>new Option(t.name,t.team_id)));input.value=value||'';}
+  else if(field.team){input.append(new Option('Free agent',''),...roster.teams.map(t=>new Option(displayName(t),t.team_id)));input.value=value||'';}
   else if(namedField){input.type='text';input.className='text';input.value=Object.keys(names).find(name=>names[name]===value)||String(value??'');input.placeholder='Name or game ID';const list=element('datalist');list.id=`choices-${shown}`;for(const name of Object.keys(names)){const option=element('option');option.value=name;list.append(option);}input.setAttribute('list',list.id);row.append(list);}
   else if(field.slider){input.type='range';input.min=0;input.max=100;input.step=1;input.value=value??0;}
   else if(['attributes','tendencies','badges'].includes(category)||(field.writable&&field.bits&&field.kind!=='utf16'&&typeof value!=='string')){
@@ -336,6 +370,7 @@ function renderFields(){
   const highlight=()=>row.classList.toggle('changed',JSON.stringify(source[field.name])!==JSON.stringify(original?.[field.name]));highlight();
   if(field.readOnly){
    input.readOnly=true;if(field.options||field.slider||field.displayChoices)input.disabled=true;
+   if(field.readout!==undefined)input.value=field.readout;
    if(field.unmapped){if(!field.slider&&!field.displayChoices)input.value='';input.placeholder='Not mapped';}
    else{const names=fieldValues[fieldCategory]?.[field.name]||{},name=Object.keys(names).find(name=>names[name]===value);if(name&&!field.slider)input.value=name;}
    if(category==='body'&&field.name==='Height'&&typeof value==='number'){input.type='text';input.className='text';input.value=`${Math.floor(value/12)}′${Math.round((value%12)*100)/100}″ (${value} in)`;}
@@ -369,7 +404,7 @@ function renderFields(){
   input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.blur();}};
   $('fields').append(row);
  }
- if(!shown)$('fields').append(element('div',category==='badges'&&fieldGroup==='Personality'&&!query?'No Personality badge definitions are mapped yet.':query||groups&&fieldGroup?'No matching fields. Try another category or search.':category==='contract'?'Contract fields will be added here.':category==='hotzones'?'Hotzone memory mappings are not verified yet. Imported hotzones remain available in your JSON workspace.':'No fields in this category. Import values in JSON to populate it.','empty'));
+ if(!shown)$('fields').append(element('div',category==='badges'&&fieldGroup==='Personality'&&!query?'No Personality badge definitions are mapped yet.':query||groups&&fieldGroup?'No matching fields. Try another category or search.':category==='contract'?'No contract values in this roster.':category==='hotzones'?'Hotzone memory mappings are not verified yet. Imported hotzones remain available in your JSON workspace.':'No fields in this category. Import values in JSON to populate it.','empty'));
 }
 const display=value=>value===undefined?'Not set':typeof value==='object'?JSON.stringify(value):String(value);
 function renderChanges(){
@@ -413,7 +448,7 @@ $('discard').onclick=()=>{if(liveEnabled||livePending)return;roster=clone(baseli
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const file=$('file').files[0];if(!file)return;try{if(file.size>128_000_000)throw Error('Roster must be smaller than 128 MB.');importDocument=JSON.parse(await file.text());const result=await api('/api/import',{document:importDocument});imported=result.roster;$('merge-import').checked=gameLoaded;$('import-summary').textContent=`${file.name} · ${imported.players.length} players · ${imported.teams.length} teams`;$('import-warnings').replaceChildren();$('import-dialog').showModal();}catch(error){toast(`Import failed: ${error.message}`,true);}finally{$('file').value='';}};
 $('cancel-import').onclick=()=>$('import-dialog').close();
-$('confirm-import').onclick=async()=>{if(!imported)return;const button=$('confirm-import');button.disabled=true;try{stopLiveLocally();const merging=$('merge-import').checked;const snapshot=JSON.stringify(roster);const result=merging?await api('/api/import',{document:importDocument,merge:true,target:roster}):{roster:imported,warnings:[]};if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed during import. Try again.');roster=result.roster;syncWarnings=[];syncPreviewRoster=null;trcMatchedIds=new Set();trcMatchesKnown=false;showTrcMatches=false;for(const kind of ['players','teams'])for(const record of roster[kind])dirtyRecords.add(`${kind}:${record[idKey(kind)]}`);imported=null;gamePlan=null;$('import-dialog').close();setView('players');if(result.warnings.length){showGameWarnings(result.warnings);$('game-changes').replaceChildren();$('game-change-breakdown').textContent='';$('more-game-changes').hidden=true;$('game-summary').textContent='Import completed. Review skipped players and fields:';$('download-game-preview').disabled=false;$('apply-game').disabled=true;$('game-dialog').showModal();}toast(merging?'TRC values merged. Review changes before saving or applying.':'Roster imported. Review and save your workspace.');}catch(error){toast(`Import failed: ${error.message}`,true);}finally{button.disabled=false;}};
+$('confirm-import').onclick=async()=>{if(!imported)return;const button=$('confirm-import');button.disabled=true;try{stopLiveLocally();const merging=$('merge-import').checked;const snapshot=JSON.stringify(roster);const result=merging?await api('/api/import',{document:importDocument,merge:true,target:roster}):{roster:imported,warnings:[]};if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed during import. Try again.');roster=result.roster;syncWarnings=[];if(!merging)loadWarnings=[];syncPreviewRoster=null;trcMatchedIds=new Set();trcMatchesKnown=false;showTrcMatches=false;for(const kind of ['players','teams'])for(const record of roster[kind])dirtyRecords.add(`${kind}:${record[idKey(kind)]}`);imported=null;gamePlan=null;$('import-dialog').close();setView('players');if(result.warnings.length){showGameWarnings(result.warnings);$('game-changes').replaceChildren();$('game-change-breakdown').textContent='';$('more-game-changes').hidden=true;$('game-summary').textContent='Import completed. Review skipped players and fields:';$('download-game-preview').disabled=false;$('apply-game').disabled=true;$('game-dialog').showModal();}toast(merging?'TRC values merged. Review changes before saving or applying.':'Roster imported. Review and save your workspace.');}catch(error){toast(`Import failed: ${error.message}`,true);}finally{button.disabled=false;}};
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(roster,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=element('a');link.href=url;link.download='TRACE-roster.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Roster exported, including unsaved edits.');};
 $('save').onclick=async()=>{
  if(saving||(!changes().length&&!workspaceNeedsSave))return;
@@ -451,11 +486,19 @@ window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.
 function showGameWarnings(warnings){
  gameWarningMessages=warnings;gameWarningsShown=0;$('game-warnings').replaceChildren();appendGameWarnings();
 }
+function trcUnmatchedWarnings(matchedIds){
+ const teams=new Map(roster.teams.map(team=>[team.team_id,displayName(team)]));
+ return roster.players.filter(player=>player.metadata?.overall_source==='game'&&player.metadata.overall===40&&!matchedIds.has(player.player_id))
+  .map(player=>{
+   const team=teams.get(player.team_id);
+   return `${player.name}${team?` (${team})`:''}: 40 OVR in the loaded roster. No unique TRC match; skipped.`;
+  });
+}
 function appendGameWarnings(){
  const next=Math.min(gameWarningsShown+GAME_WARNING_BATCH,gameWarningMessages.length);
  for(let i=gameWarningsShown;i<next;i++)$('game-warnings').append(element('p',gameWarningMessages[i]));
  gameWarningsShown=next;
- $('game-warning-summary').textContent=gameWarningMessages.length?`${gameWarningMessages.length.toLocaleString()} warnings. These fields were skipped; no uncertain values will be written.`:'';
+ $('game-warning-summary').textContent=gameWarningMessages.length?`${gameWarningMessages.length.toLocaleString()} warnings about skipped players or fields.`:'';
  const more=$('more-game-warnings');more.hidden=next===gameWarningMessages.length;more.textContent=`Show more warnings (${next.toLocaleString()} of ${gameWarningMessages.length.toLocaleString()})`;
 }
 function appendGameChanges(){
@@ -495,8 +538,9 @@ function updateLiveControls(){
  $('game-live').classList.toggle('primary',liveEnabled);
  $('game-live').classList.toggle('live-active',liveEnabled);
  $('game-live').setAttribute('aria-pressed',String(liveEnabled));
- $('game-live').title=liveEnabled?'Edits apply directly to the game. Click to stop live editing.':'Enable live editing for supported game fields.';
- $('game-live').disabled=gameBusy||livePending>0||!gameLoaded||!gameStatus?.connected;
+ const readOnly=gameStatus?.can_write===false;
+ $('game-live').title=liveEnabled?'Edits apply directly to the game. Click to stop live editing.':readOnly?'No verified game writes are available for this build.':'Enable live editing for supported game fields.';
+ $('game-live').disabled=gameBusy||livePending>0||!gameLoaded||!gameStatus?.connected||(!liveEnabled&&readOnly);
  $('game-undo').disabled=gameBusy||livePending>0||liveTimers.size>0||!undoCount;
  $('game-redo').disabled=gameBusy||livePending>0||liveTimers.size>0||!redoCount;
  $('import').disabled=gameBusy||livePending>0;$('save-connection').disabled=gameBusy||livePending>0;
@@ -571,13 +615,26 @@ function updateGameStatus(status){
  gameStatus=status;updateLiveControls();$('game-load').disabled=gameBusy||!status.connected;$('game-preview').disabled=gameBusy||livePending>0||!gameLoaded||!status.connected;
  $('connection-status').textContent=status.connected?'Connected to NBA 2K27':'Game not connected';
  $('mode-title').textContent=gameLoaded?'Game roster loaded':'Roster editing';
- $('mode-note').textContent=gameLoaded?'Start live editing to apply individual changes; save inside NBA 2K27 to keep them.':'Import your TRC export or load your NBA 2K27 roster.';
+ const defaultNote=gameLoaded?'Start live editing to apply individual changes. Save inside NBA 2K27 to keep them.':'Import your TRC export or load your NBA 2K27 roster.';
+ $('mode-note').textContent=status.array_source==='unsupported build'?
+  `NBA 2K27 build ${status.build} has no validated roster path. Profile build: ${status.profile_build||'unverified'}.`:
+  gameLoaded&&status.can_write===false?`NBA 2K27 build ${status.build} is read-only in TRACE.`:defaultNote;
 }
-$('game-connect').onclick=async()=>{if(gameBusy)return;gameBusy=true;$('game-connect').disabled=true;try{updateGameStatus(await api('/api/game/status'));}catch(error){toast(error.message,true);}finally{gameBusy=false;$('game-connect').disabled=false;if(gameStatus)updateGameStatus(gameStatus);}};
+$('game-connect').onclick=async()=>{
+ if(gameBusy)return;
+ gameBusy=true;$('game-connect').disabled=true;
+ try{
+  const status=await api('/api/game/status');
+  updateGameStatus(status);
+  if(status.connected)toast(`Connected to ${status.process||'NBA 2K27'}${status.pid?` (PID ${status.pid})`:''}.`);
+  else toast(status.error||'NBA 2K27 is not connected. Check that the game is running and the configured path is correct.',true);
+ }catch(error){toast(`Could not check the game connection: ${error.message}`,true);}
+ finally{gameBusy=false;$('game-connect').disabled=false;if(gameStatus)updateGameStatus(gameStatus);}
+};
 $('game-load').onclick=async()=>{
  if(gameBusy||livePending)return;stopLiveLocally();if(changes().length&&!window.confirm('Loading the game roster replaces unsaved workspace edits. Continue?'))return;
  gameBusy=true;updateGameStatus(gameStatus);const snapshot=JSON.stringify(roster);toast('Reading the game roster…');
- try{const result=await api('/api/game/load',{});if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed while reading the game. Load again when ready.');stopLiveLocally();roster=result.roster;syncWarnings=[];syncPreviewRoster=null;trcMatchedIds=new Set();trcMatchesKnown=false;showTrcMatches=false;baseline=clone(roster);dirtyRecords.clear();workspaceNeedsSave=true;fieldValues=result.field_values||{};rememberGameValues();gameLoaded=true;gamePlan=null;updateGameStatus(result.status);setView('players');toast(Array.isArray(result.status.writable_fields)?`Loaded ${roster.players.length} players. Search by name for custom players; ${result.status.writable_fields.length} mapped fields available.`:result.status.array_source==='validated community path'?`Loaded ${roster.players.length} players using a recovered roster location. Live editing needs a verified build profile.`:`Loaded ${roster.players.length} players from NBA 2K27. Search by name for custom players.`);}
+ try{const result=await api('/api/game/load',{});if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed while reading the game. Load again when ready.');stopLiveLocally();roster=result.roster;syncWarnings=[];loadWarnings=Array.isArray(result.warnings)?result.warnings:[];syncPreviewRoster=null;trcMatchedIds=new Set();trcMatchesKnown=false;showTrcMatches=false;baseline=clone(roster);dirtyRecords.clear();workspaceNeedsSave=true;fieldValues=result.field_values||{};rememberGameValues();gameLoaded=true;gamePlan=null;updateGameStatus(result.status);setView('players');toast(Array.isArray(result.status.writable_fields)?`Loaded ${roster.players.length} players. Search by name for custom players; ${result.status.writable_fields.length} mapped fields available.`:result.status.array_source==='validated community path'?`Loaded ${roster.players.length} players using a recovered roster location. Live editing needs a verified build profile.`:`Loaded ${roster.players.length} players from NBA 2K27. Search by name for custom players.`);if(loadWarnings.length)toast(`Loaded ${roster.players.length} players, but some may be missing. ${loadWarnings[0]}`,true);}
  catch(error){toast(`Game load failed: ${error.message}`,true);}finally{gameBusy=false;if(gameStatus)updateGameStatus(gameStatus);}
 };
 $('game-preview').onclick=async()=>{
@@ -586,7 +643,7 @@ $('game-preview').onclick=async()=>{
  const previewRoster=syncPreviewRoster?clone(syncPreviewRoster):roster;
  if(syncPreviewRoster){const current=new Map(roster.players.map(player=>[player.player_id,player]));for(const player of previewRoster.players){const updated=current.get(player.player_id);if(!updated)continue;for(const category of ['attributes','tendencies','badges','vitals','signatures','advanced','gear','accessories','hotzones','appearance'])for(const field of Object.keys(player[category])){if(Object.hasOwn(updated[category],field))player[category][field]=updated[category][field];else delete player[category][field];}}}
  try{setTrcSyncStatus(syncPreviewRoster?'Comparing TRC values with the game…':'Preparing game preview…');const result=await api('/api/game/preview',previewRoster);if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed during preview. Preview again.');gamePlan=result;plannedRoster=snapshot;$('game-summary').textContent=`${result.changes.length.toLocaleString()} supported field changes. ${result.can_apply?'Apply writes these reviewed values to the running game.':'Read only: no verified game writes are available for this build.'}`;
- showGameChanges(result.changes);showGameWarnings([...syncWarnings,...result.warnings]);$('download-game-preview').disabled=false;$('apply-game').disabled=!result.can_apply||!result.changes.length;$('game-dialog').showModal();}
+ showGameChanges(result.changes);showGameWarnings([...loadWarnings,...syncWarnings,...result.warnings]);$('download-game-preview').disabled=false;$('apply-game').disabled=!result.can_apply||!result.changes.length;$('game-dialog').showModal();}
  catch(error){toast(`Preview failed: ${error.message}`,true);}finally{setTrcSyncStatus('');gameBusy=false;if(gameStatus)updateGameStatus(gameStatus);}
 };
 $('cancel-game').onclick=()=>$('game-dialog').close();
@@ -597,19 +654,28 @@ $('trc-sync').onclick=async()=>{
  try{
   setTrcSyncStatus('Finding matching TRC players…');
   const source=await api('/api/trc/export',{names:roster.players.map(player=>player.name)});
-  if(!source.roster.players.length){toast('No players in the loaded roster matched TRC.');return;}
+  if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed during sync. Try again when ready.');
+  if(!source.roster.players.length){
+   const warnings=trcUnmatchedWarnings(new Set());
+   if(!warnings.length){toast('No players in the loaded roster matched TRC.');return;}
+   gamePlan=null;showGameChanges([]);showGameWarnings([...loadWarnings,...warnings]);
+   $('game-summary').textContent='TRC returned no players for the loaded roster.';
+   $('download-game-preview').disabled=false;$('apply-game').disabled=true;$('game-dialog').showModal();return;
+  }
   setTrcSyncStatus(`Matching values for ${source.roster.players.length} TRC players…`);
-  const result=await api('/api/import',{document:source.roster,merge:true,target:roster});
+  const result=await api('/api/import',{document:source.roster,merge:true,target:roster,gameplans:Array.isArray(source.gameplans)?source.gameplans:[]});
   if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed during sync. Try again when ready.');
   // Stop automatic writes before staging a batch; Apply remains a separate action.
   setTrcSyncStatus('Preparing a read-only game preview…');
   await api('/api/game/live',{enabled:false});stopLiveLocally();
   if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed during sync. Try again when ready.');
-  roster=result.roster;syncWarnings=result.warnings;syncPreviewRoster=result.sync_roster;gamePlan=null;workspaceNeedsSave=true;
   trcMatchedIds=new Set(result.matched_player_ids);
+  syncWarnings=[...trcUnmatchedWarnings(trcMatchedIds),...result.warnings];
+  roster=result.roster;syncPreviewRoster=result.sync_roster;gamePlan=null;workspaceNeedsSave=true;
   trcMatchesKnown=true;
   showTrcMatches=true;
   for(const id of trcMatchedIds)dirtyRecords.add(`players:${id}`);
+  for(const id of result.gameplan_team_ids||[])dirtyRecords.add(`teams:${id}`);
   setView('players');ready=true;
   toast(`Fetched ${source.roster.players.length} matching TRC players. Review skipped names and changes before applying.`);
   gameBusy=false;updateLiveControls();await showGamePreview();

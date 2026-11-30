@@ -82,7 +82,7 @@ class CoachMemory(FakeMemory):
 
 
 def coach_game(tmp_path, shared=False, unnamed=False, mutate=None):
-    game = FakeGame(tmp_path)
+    game = FakeGame(tmp_path, build='6AD2E48C:36532000')
     game.memory = CoachMemory(game.profile, shared=shared, unnamed=unnamed)
     if mutate:
         mutate(game.memory)

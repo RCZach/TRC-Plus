@@ -24,6 +24,7 @@ BADGES_2K25_TO_2K27 = {
 
 # Confirmed game-roster spelling paired with the distinct TRC player name.
 NAME_ALIASES = {'colton fishcale barkberg': 'colton fishscale barkberg'}
+APOSTROPHES = "'’"
 
 
 def convert_2k25_badges(badges: dict, existing: dict | None = None) -> dict:
@@ -53,8 +54,8 @@ def normalized_name(name: str) -> str:
 
 
 def matching_name(name: str) -> str:
-    """Compare complete names while tolerating optional periods after words."""
-    key = ' '.join(part.rstrip('.') for part in normalized_name(name).split())
+    """Compare complete names with consistent apostrophes and word-final periods."""
+    key = ' '.join(part.rstrip('.') for part in normalized_name(name).replace('’', "'").split())
     return NAME_ALIASES.get(key, key)
 
 

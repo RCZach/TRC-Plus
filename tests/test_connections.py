@@ -11,7 +11,7 @@ import pytest
 
 from trace_app.app import DEFAULT_PROFILE, create_server
 from trace_app.fields import Field, RecordProfile
-from trace_app.game import (GameConnection, COMMUNITY_ROOT_RVA,
+from trace_app.game import (GameConnection, COMMUNITY_ROOT_RVA, COMMUNITY_ROOT_RVAS,
                             COMMUNITY_ROSTER_POINTER_OFFSET,
                             COMMUNITY_PLAYER_COUNT_OFFSET, COMMUNITY_PLAYER_TABLE_OFFSET,
                             OBSERVED_PLAYER_POINTERS)
@@ -221,7 +221,7 @@ def test_full_profile_patching_and_named_signature_skip():
 class FakeMemory:
     def __init__(self, profile):
         self.path = Path('NBA2K27.exe')
-        self.pid, self.created, self.module_base, self.build = 1, 100, 0x100000, '123:456'
+        self.pid, self.created, self.module_base, self.build = 1, 100, 0x100000, profile.base['Verified Build']
         self.base = 0x200000
         self.profile = profile
         self.data = bytearray(profile.stride * 3)
@@ -264,9 +264,11 @@ class FakeMemory:
 
 
 class FakeGame(GameConnection):
-    def __init__(self, tmp_path, writes=False):
-        super().__init__(json.loads(DEFAULT_PROFILE.read_text()), enable_writes=writes,
-                         expected_build='123:456', audit_path=tmp_path / 'audit.jsonl', values_path=tmp_path / 'values.json')
+    def __init__(self, tmp_path, writes=False, build='123:456'):
+        profile = json.loads(DEFAULT_PROFILE.read_text())
+        profile['Base']['Verified Build'] = build
+        super().__init__(profile, enable_writes=writes, expected_build=build,
+                         audit_path=tmp_path / 'audit.jsonl', values_path=tmp_path / 'values.json')
         self.memory = FakeMemory(self.profile)
         self.identity = self.status()
         self.records = {'game-0': bytes(self.profile.stride)}
@@ -332,9 +334,31 @@ def test_diagnostics_keeps_valid_fallback_path_read_only(tmp_path):
     assert not memory.writes
 
 
+def test_new_build_does_not_follow_bundled_profile_or_authorize_writes(tmp_path):
+    build = json.loads(DEFAULT_PROFILE.read_text())['Base']['Verified Build']
+    game = FakeGame(tmp_path, writes=True, build=build)
+    game.memory.build = game.expected_build = '6AFF76E7:42B86000'
+    old_slot = game.memory.module_base + game.profile.pointer_offset
+
+    def read(address, size):
+        assert address != old_slot, 'Old profile address used on a new build'
+        return bytes(size)
+
+    game.memory.read = read
+    status = game.status()
+    assert status['profile_build'] == '6AD2E48C:36532000'
+    assert status['array_source'] == 'unsupported build'
+    assert not status['can_write'] and not status['writes_enabled']
+    with pytest.raises(RosterError, match='6AFF76E7:42B86000 has no validated roster path'):
+        game.load()
+    report = game.diagnostics()
+    assert 'does not match' in report['probes']['profile_pointer_slot']['reason']
+    assert not any(game.memory.write_requests) and not game.memory.writes
+
+
 @pytest.mark.parametrize('failure', [None, 'build', 'disagreement', 'null', 'unreadable', 'names', 'layout', 'field_layout', 'injury_inactive', 'name_layout'])
 def test_observed_build_lookup_and_verified_field_write_guards(tmp_path, failure):
-    game = FakeGame(tmp_path, writes=True)
+    game = FakeGame(tmp_path, writes=True, build='6AD2E48C:36532000')
     memory = game.memory
     memory.build = '6AD2E48C:36532000'
     game.expected_build = memory.build
@@ -680,6 +704,93 @@ def test_game_load_decodes_raw_snapshot_and_clears_old_plans(tmp_path):
     assert result['roster']['players'][0]['attributes']['Driving Layup'] == 95
     assert game.records['game-0'] == raw
     assert not game.plans
+    assert result['warnings'] == []
+
+
+def _named_record(stride, first_name, last_name):
+    raw = bytearray(stride)
+    last = last_name.encode('utf-16-le')
+    raw[0:len(last)] = last
+    first = first_name.encode('utf-16-le')
+    raw[0x28:0x28 + len(first)] = first
+    return raw
+
+
+def test_game_load_warns_when_named_players_follow_an_empty_slot(tmp_path):
+    game = FakeGame(tmp_path)
+    stride = game.profile.stride
+    game.memory.data = bytearray(stride * 80)
+    game.memory.data[0:stride] = _named_record(stride, 'Marcus', 'Bennett')
+    # Slot 1 is blank; slots 2 and 5 still hold named players.
+    game.memory.data[2 * stride:3 * stride] = _named_record(stride, 'Quandre', 'LeMeatly')
+    game.memory.data[5 * stride:6 * stride] = _named_record(stride, 'Kyle', 'Thomas')
+    result = game.load()
+    assert [player['name'] for player in result['roster']['players']] == ['Marcus Bennett']
+    assert len(result['warnings']) == 1
+    warning = result['warnings'][0]
+    assert 'empty slot 1' in warning and '2 later slot(s)' in warning and 'slot 2' in warning
+    assert not game.memory.writes
+
+
+def test_counted_community_roster_skips_blank_slots_read_only(tmp_path):
+    game = FakeGame(tmp_path)
+    memory = game.memory
+    memory.build = '6AFF76E7:42B86000'
+    stride = game.profile.stride
+    count = 130
+    memory.data = bytearray(stride * (count + 2))
+    for index in range(count):
+        if index != 120:
+            memory.data[index * stride:(index + 1) * stride] = _named_record(
+                stride, f'First{index:03d}', f'Last{index:03d}')
+    root, roster = 0x300000, 0x300100
+    original_read = memory.read
+
+    def read(address, size):
+        if address == memory.module_base + COMMUNITY_ROOT_RVAS['6aff76e7:42b86000']:
+            return struct.pack('<Q', root)
+        if address == root + COMMUNITY_ROSTER_POINTER_OFFSET:
+            return struct.pack('<Q', roster)
+        if address == roster + COMMUNITY_PLAYER_COUNT_OFFSET:
+            return struct.pack('<I', count)
+        if address == roster + COMMUNITY_PLAYER_TABLE_OFFSET:
+            return struct.pack('<Q', memory.base)
+        return original_read(address, size)
+
+    memory.read = read
+    status = game.status()
+    assert status['array_source'] == 'validated community path'
+    assert status['array_count'] == count
+    # 6AFF76E7 has user-approved fields on this path; writing still needs
+    # explicit authorization (writes_enabled) and a pinned roster identity.
+    assert status['can_write'] is True and status['writes_enabled'] is False
+    assert ['attributes', 'Driving Layup'] in status['writable_fields']
+    assert ['vitals', 'Play Type 1'] in status['writable_fields']
+    assert {('vitals', f'Play Type {n}') for n in (2, 3, 4)} | {('vitals', 'Play Initiator'), ('tendencies', 'Touches')} <= {
+        tuple(key) for key in status['writable_fields']}
+    assert ['vitals', 'First Name'] not in status['writable_fields']
+    assert status['roster_identity']
+    memory.build = 'OTHER:BUILD'
+    other = game.status()
+    assert other['array_source'] == 'unsupported build' and other['can_write'] is False
+    memory.build = '6AFF76E7:42B86000'
+    loaded = game.load()
+    ids = [player['player_id'] for player in loaded['roster']['players']]
+    assert len(ids) == count - 1
+    assert 'game-120' not in ids and ids[-1] == f'game-{count - 1}'
+    assert loaded['warnings'] == []
+    assert not memory.writes
+
+
+def test_game_load_warns_at_the_slot_safety_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr('trace_app.game.MAX_ROSTER_SLOTS', 2)
+    game = FakeGame(tmp_path)
+    stride = game.profile.stride
+    game.memory.data[0:stride] = _named_record(stride, 'Marcus', 'Bennett')
+    game.memory.data[stride:2 * stride] = _named_record(stride, 'Kyle', 'Thomas')
+    result = game.load()
+    assert len(result['roster']['players']) == 2
+    assert len(result['warnings']) == 1 and '2-slot safety limit' in result['warnings'][0]
 
 
 def test_import_and_game_api_session_guards_and_no_implicit_save(tmp_path):
