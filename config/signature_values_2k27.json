@@ -1,6 +1,8 @@
 {
   "version": 1,
   "build": "6AD2E48C:36532000",
+  "also_verified_builds": ["6AFF76E7:42B86000"],
+  "also_verified_note": "6AFF76E7 (2026-12-01): scripts/extract_animation_enums.py on that executable produced the same 53 enums, 4,756 symbol/value pairs, and 71 field layouts as this catalog. User-confirmed in-game edits on that build matched the signatures section (Jumpshot Base 0 -> 4).",
   "source": "Native on-disk enum registrations and packed reflection; no process access",
   "enums": {
     "SIG_ISO_CROSSCOMBO": {
@@ -1362,7 +1364,461 @@
       "table_sha256": "71afaf0c042b3fccb05fbf471347a3750e4fbbc0eb3ca8fc8a688308bcccf534",
       "names_rva": 97628109,
       "names_sha256": "8e11358737f5e05334266ad365ebf9103036fd68b7dcd448f9022f7738be79f1",
-      "labels": {}
+      "labels": {
+        "None": [
+          "DEFAULT"
+        ],
+        "A True King": [
+          "LJAMES_JGREEN_WAKANDAFOREVER_SHAKE"
+        ],
+        "Ankle Breaker": [
+          "GEN_DRIBBLE"
+        ],
+        "Backflip Elevated": [
+          "GEN_BACKFLIP2"
+        ],
+        "Backflip Grounded": [
+          "GEN_BACKFLIP"
+        ],
+        "Backhand Chest Bump": [
+          "GEN_CHESTBUMP_SHAKE"
+        ],
+        "Ballistic Kicks": [
+          "GEN_LEGKICKS_SHAKE"
+        ],
+        "Boxing Exercise": [
+          "GEN_PUNCHMITTS"
+        ],
+        "Boxing Match": [
+          "GEN_BOXING"
+        ],
+        "Brow And Mustache": [
+          "GEN_BROW_STACHE_SHAKE"
+        ],
+        "Brunson Warmup": [
+          "JBRUNSON_INTRO"
+        ],
+        "Bump And Jump": [
+          "GEN_BUMPJUMP"
+        ],
+        "Bunny Hop": [
+          "GEN_BUNNY"
+        ],
+        "Business Trip 1": [
+          "MORANT_SUITCASE_AND_TIE"
+        ],
+        "Business Trip 2": [
+          "ADAMS_COLLISON_SHAKE"
+        ],
+        "Cabbage Patch": [
+          "GEN_CABBAGE"
+        ],
+        "Championship Belt": [
+          "GEN_SHOW_BELT"
+        ],
+        "Check Me Out": [
+          "DJORDAN_BMARJANOVIC_SLICKBACK_SHAKE"
+        ],
+        "Chicago Son": [
+          "ROSE_KISS"
+        ],
+        "Chicken Dance": [
+          "GEN_CHICKEN"
+        ],
+        "Chop, Chop": [
+          "SCURRY_JMCGEE_SHAKE"
+        ],
+        "Dash Of Salt": [
+          "NJOKIC_DARTHUR_SEASONING_SHAKE"
+        ],
+        "Disco Fever": [
+          "DJORDAN_BMARJANOVIC_DISCOEYES_SHAKE"
+        ],
+        "Do It For Rocco": [
+          "KLAY_JUMPS"
+        ],
+        "Don't Leave Me": [
+          "CPAUL_JHARDEN_TUGOWAR_SHAKE"
+        ],
+        "Dunk On You": [
+          "GEN_DUNK"
+        ],
+        "Excited High Fives": [
+          "GEN_EXCITED_SHAKE"
+        ],
+        "Finish High": [
+          "JMCGEE_KDURANT_SHAKE"
+        ],
+        "Flex And Point": [
+          "GEN_FLEXANDPOINT_SHAKE"
+        ],
+        "Foot Grab": [
+          "GEN_FOOTGRAB"
+        ],
+        "Foot Lock": [
+          "GEN_FOOTLOCK"
+        ],
+        "Gametime 1": [
+          "MURRAY_BLOWHANDS"
+        ],
+        "Gametime 2": [
+          "YOUNG_SELF_PEP_TALK"
+        ],
+        "Get Hip": [
+          "GEN_DANCE"
+        ],
+        "Gone Fishing": [
+          "GEN_FISHING"
+        ],
+        "Hand Stand": [
+          "GEN_HANDSTAND"
+        ],
+        "High Low": [
+          "GEN_HIGHLOW_SHAKE"
+        ],
+        "Hit Dem Folks 1": [
+          "RWESTBROOK_HITDEMFOLK_V1"
+        ],
+        "Hit Dem Folks 2": [
+          "RWESTBROOK_HITDEMFOLK_V2"
+        ],
+        "Hit Dem Folks 3": [
+          "RWESTBROOK_HITDEMFOLK_V3"
+        ],
+        "Hit Em With The Shoulders": [
+          "CJMCCOLLUM_SWINGARMS"
+        ],
+        "Home Run Hit": [
+          "GEN_BASEBALL"
+        ],
+        "Hype Crowd - Chest Pump": [
+          "GEN_HYPECROWD_CHESTPUMP"
+        ],
+        "Hype Crowd - I Can't Hear You": [
+          "GEN_HYPECROWD_RUNBY"
+        ],
+        "Hype Crowd - Let's Hear It": [
+          "GEN_HYPECROWD_POINT"
+        ],
+        "Hype Crowd - Louder": [
+          "GEN_HYPECROWD_HEARYOU"
+        ],
+        "Hype Crowd - Our House": [
+          "GEN_HYPECROWD_OURHOUSE"
+        ],
+        "Hype Crowd - Rally": [
+          "GEN_HYPECROWD_CLAPWAVE"
+        ],
+        "I Can't Hear You": [
+          "GEN_HULK"
+        ],
+        "In Deuce We Trust": [
+          "JTATUM_POINT_EARRUB"
+        ],
+        "Inspect Ball 1": [
+          "MELO_INSPECT_BALL"
+        ],
+        "Inspect Ball 2": [
+          "DUNCAN_CRADLE"
+        ],
+        "Inspect Ball 3": [
+          "LEBRON_INSPECT_BALL"
+        ],
+        "Jackpot": [
+          "KTHOMPSON_JMCGEE_SHAKE"
+        ],
+        "Jokic Warmup": [
+          "NJOKIC_THROWBALL"
+        ],
+        "Just Hanging 1": [
+          "DUNCAN_HANG"
+        ],
+        "Just Hanging 2": [
+          "GRIFFIN_HANG"
+        ],
+        "Just Hanging 3": [
+          "WADE_PULLUP"
+        ],
+        "Karate Time": [
+          "GEN_KARATE_SHAKE"
+        ],
+        "Kickoff": [
+          "GEN_CHARLIE"
+        ],
+        "Kneel And Focus": [
+          "GEN_TEBOW"
+        ],
+        "LeBron's Powder Toss": [
+          "LEBRON_POWDER"
+        ],
+        "Left Hanging": [
+          "GEN_LEFTHANG1"
+        ],
+        "Left Hanging Again": [
+          "GEN_LEFTHANG2"
+        ],
+        "Love You Bro": [
+          "GEN_BIGBRO_SHAKE"
+        ],
+        "Mayor Of Wade County": [
+          "WADE_FANS"
+        ],
+        "Moving On Up": [
+          "GEN_JEFFERSONWALK_SHAKE"
+        ],
+        "Mr. Triple Double": [
+          "RWESTBROOK_CROWDSPRINT"
+        ],
+        "Multiple Dabs": [
+          "GEN_MULTIPLEDAB_SHAKE"
+        ],
+        "On Camera": [
+          "GEN_CAMERA"
+        ],
+        "One Two Three Shake": [
+          "GEN_TRIPLE_SHAKE"
+        ],
+        "Pattycake Shake": [
+          "GEN_PATTYCAKE_SHAKE"
+        ],
+        "Point To Sky 1": [
+          "BEAL_POINT_TO_SKY"
+        ],
+        "Point To Sky 2": [
+          "BOOKER_POINT_TO_SKY"
+        ],
+        "Point To Sky 3": [
+          "SIAKAM_POINT_TO_SKY"
+        ],
+        "Point To Sky 4": [
+          "OLADIPO_POINT_TO_SKY"
+        ],
+        "Point To Sky 5": [
+          "DBOOKER_POINTTOSKY"
+        ],
+        "Prep For Paolo": [
+          "PAOLO_RIMHANG"
+        ],
+        "Proper One Hand Shake": [
+          "GEN_ONEHANDPROPER_SHAKE"
+        ],
+        "Proper Two Hand Shake": [
+          "GEN_TWOHANDPROPER_SHAKE"
+        ],
+        "Punching Bag": [
+          "GEN_PUNCHBAG"
+        ],
+        "Push Ups": [
+          "GEN_PUSHUP"
+        ],
+        "Rim Hang - Flex": [
+          "GENERIC_HANG_FLEX"
+        ],
+        "Rim Hang - Swing Out": [
+          "GENERIC_HANG_SWING"
+        ],
+        "Rim Hang - Tap": [
+          "GENERIC_HANG_TAP"
+        ],
+        "Rock Paper Scissors": [
+          "GEN_ROCKPAPERSCISSOR_SHAKE"
+        ],
+        "Rock With Me 1": [
+          "JHARDEN_CCAPELA_SHAKE"
+        ],
+        "Rock With Me 2": [
+          "JHARDEN_CCAPELA_HOPDANCE_SHAKE"
+        ],
+        "Rocket Run 1": [
+          "CPAUL_JHARDEN_STACHIONRUN"
+        ],
+        "Rocket Run 2": [
+          "JHARDEN_STANCHIONRUN"
+        ],
+        "Salute": [
+          "JMCGEE_DGREEN_SHAKE"
+        ],
+        "Shake Up": [
+          "GEN_BIRDSIGN"
+        ],
+        "Shove Off": [
+          "GEN_SHOVEOFF"
+        ],
+        "Show Me Your Moves": [
+          "DWIGHT_INTRO"
+        ],
+        "Snap Dance": [
+          "GEN_CARLTON"
+        ],
+        "Socially Awkward": [
+          "RJACKSON_ABAYNES_SHAKE"
+        ],
+        "Son Of The 6": [
+          "GEN_HOTLINEBLING_SHAKE"
+        ],
+        "Speed Of Light": [
+          "KIRVING_JBROWN_INSTANTTRANSMISSION_SHAKE"
+        ],
+        "Splash Brother Sprint": [
+          "SCURRY_BASELINESPRINT"
+        ],
+        "Spread Your Wings": [
+          "JMCGEE_SCURRY_THRUST_SHAKE"
+        ],
+        "Stanchion - Beat It": [
+          "GEN_STANCH_DRUMS"
+        ],
+        "Stanchion - Focus": [
+          "GEN_STANCH_FOCUS"
+        ],
+        "Stanchion - Head Bang": [
+          "GEN_STANCH_HEADBANG"
+        ],
+        "Stanchion - Lean Back": [
+          "GEN_STANCH_LEANBACK"
+        ],
+        "Stanchion - Punch Bag": [
+          "GEN_STANCH_LOWPUNCH"
+        ],
+        "Stanchion - Punch Kick": [
+          "GEN_STANCH_PUNCHKICK"
+        ],
+        "Stanchion - Punch Out 1": [
+          "GEN_STANCH_MONETYTEAM"
+        ],
+        "Stanchion - Punch Out 2": [
+          "GEN_STANCH_FASTPUNCH"
+        ],
+        "Stanchion - Wax On": [
+          "GEN_STANCH_WAX"
+        ],
+        "Sticky Fingers": [
+          "BOSH_SPITS"
+        ],
+        "Superhero": [
+          "GEN_PUNCHSTEEL"
+        ],
+        "Take A Bow": [
+          "GEN_BOW"
+        ],
+        "The Big German": [
+          "DIRK_SOCKS"
+        ],
+        "The Big Ticket 1": [
+          "KG_HYPE_CROWD"
+        ],
+        "The Big Ticket 2": [
+          "KG_HEAD_STANCHION"
+        ],
+        "The Big Tiny Handshake": [
+          "RLOPEZ_RMIROTIC_SHAKE"
+        ],
+        "The Greek Freak": [
+          "ANTETOKOUNMPO_LOOSEN_UP_V1"
+        ],
+        "The Process": [
+          "JEMBIID_STRAPPINGUP"
+        ],
+        "The Revival": [
+          "GEN_RESUSCITATION"
+        ],
+        "The Robot": [
+          "GEN_ROBOT"
+        ],
+        "The Salsa": [
+          "GEN_SALSA"
+        ],
+        "The Wheelbarrow": [
+          "GEN_WHEELBARROW"
+        ],
+        "They Can't See Us": [
+          "DLILLARD_JNURKIC_SHAKE"
+        ],
+        "Thrice And Dab": [
+          "GEN_THRICE_AND_DAB_SHAKE"
+        ],
+        "Thrice And Pray": [
+          "GEN_THRICE_AND_PRAY_SHAKE"
+        ],
+        "Touchdown Pass": [
+          "GEN_FOOTBALL"
+        ],
+        "Trust My Buddy": [
+          "GEN_CATCHBUDDY"
+        ],
+        "Twice And Fight": [
+          "GEN_TWICE_AND_FIGHT_SHAKE"
+        ],
+        "Two Front Two Back": [
+          "GEN_2FRONT_2BACK_SHAKE"
+        ],
+        "Uncross Arms": [
+          "GEN_UNCROSSARMS_SHAKE"
+        ],
+        "Wavy": [
+          "DGREEN_ICLARK_SHAKE"
+        ],
+        "Welcome To The Land 1": [
+          "JRSMITH_KIRVING_SHAKE"
+        ],
+        "Welcome To The Land 10": [
+          "IRVING_LBJ_HUG"
+        ],
+        "Welcome To The Land 2": [
+          "LBJ_JRSMITH_SHAKE"
+        ],
+        "Welcome To The Land 3": [
+          "LBJ_KLOVE_SHAKE"
+        ],
+        "Welcome To The Land 4": [
+          "LBJ_KIRVING_SHAKE"
+        ],
+        "Welcome To The Land 5": [
+          "LBJ_TTHOMPSON_SHAKE"
+        ],
+        "Welcome To The Land 6": [
+          "JRSMITH_TTHOMPSON_SHAKE"
+        ],
+        "Welcome To The Land 7": [
+          "KIRVING_CFRYE_SHAKE"
+        ],
+        "Welcome To The Land 8": [
+          "LBJ_SHUMPERT_SHAKE"
+        ],
+        "Welcome To The Land 9": [
+          "LOVE_IRVING_SHAKE"
+        ],
+        "West Coast Walkin'": [
+          "JMCGEE_NYOUNG_WESTCOASTWALK_SHAKE"
+        ],
+        "Windmill Armbar": [
+          "GEN_WINDMILL_ARMBAR_SHAKE"
+        ],
+        "With Ball - Around Back": [
+          "GEN_BALL_ROUNDBACK"
+        ],
+        "With Ball - Baseball": [
+          "GEN_BALL_BASEBALL"
+        ],
+        "With Ball - Bowling": [
+          "GEN_BALL_BOWLING"
+        ],
+        "With Ball - Dance": [
+          "GEN_BALL_DANCE"
+        ],
+        "With Ball - Football": [
+          "GEN_BALL_FOOTBALL"
+        ],
+        "With Ball - Hit Head": [
+          "GEN_BALL_HITHEAD"
+        ],
+        "With Ball - Scratch": [
+          "GEN_BALL_SCRATCH"
+        ],
+        "With Ball - Weigh It": [
+          "GEN_BALL_WEIGHT"
+        ]
+      }
     },
     "PLAYERDATA_DUNK_PACKAGE": {
       "values": {
@@ -3561,7 +4017,101 @@
       "table_sha256": "b0d8e0c8ef77ac04c65c72fa517749c811b3722f58a8b2c5c5fec10dc62dd76b",
       "names_rva": 97640853,
       "names_sha256": "e9d600e5a1927d75c655bcfa02b0a890c22f821a9a798ec9dabd1214090acb04",
-      "labels": {}
+      "labels": {
+        "None": [
+          "NONE"
+        ],
+        "Jalen Brunson": [
+          "JALEN_BRUNSON"
+        ],
+        "Kobe Bryant": [
+          "KOBE_BRYANT"
+        ],
+        "Stephen Curry": [
+          "STEPHEN_CURRY"
+        ],
+        "Kevin Garnett": [
+          "KEVIN_GARNETT"
+        ],
+        "James Harden": [
+          "JAMES_HARDEN"
+        ],
+        "Kyrie Irving": [
+          "KYRIE_IRVING"
+        ],
+        "DeAndre Jordan": [
+          "DEANDRE_JORDAN"
+        ],
+        "Dirk Nowitzki": [
+          "DIRK_NOWITZKI"
+        ],
+        "Victor Wembanyama": [
+          "VICTOR_WEMBANYAMA"
+        ],
+        "Russell Westbrook": [
+          "RUSSELL_WESTBROOK"
+        ],
+        "360 Spin": [
+          "TIP_INTRO_V19"
+        ],
+        "Arms Behind": [
+          "TIP_INTRO_V16"
+        ],
+        "Calf Stretch": [
+          "TIP_INTRO_V01"
+        ],
+        "Cooking": [
+          "TIP_INTRO_V12"
+        ],
+        "Cross Arms": [
+          "TIP_INTRO_V15"
+        ],
+        "Focus": [
+          "TIP_INTRO_V10"
+        ],
+        "Hand Sign": [
+          "TIP_INTRO_V17"
+        ],
+        "Hands On Knees": [
+          "TIP_INTRO_V04"
+        ],
+        "Hops": [
+          "TIP_INTRO_V03"
+        ],
+        "Jersey Point": [
+          "TIP_INTRO_V14"
+        ],
+        "Jumping Jacks": [
+          "TIP_INTRO_V13"
+        ],
+        "Jumps": [
+          "TIP_INTRO_V02"
+        ],
+        "Point": [
+          "TIP_INTRO_V05"
+        ],
+        "Push-Ups": [
+          "TIP_INTRO_V11"
+        ],
+        "Rally Crowd": [
+          "TIP_INTRO_V18"
+        ],
+        "Shoe Scratch": [
+          "TIP_INTRO_V09"
+        ],
+        "Shoe Wipe": [
+          "TIP_INTRO_V08"
+        ],
+        "Stretch Arms": [
+          "TIP_INTRO_V06"
+        ],
+        "Swing Arms": [
+          "TIP_INTRO_V07"
+        ],
+        "Warm Hands": [
+          "TIP_INTRO_V20"
+        ]
+      }
     },
     "SIG_SHOT_SIDE_HOP": {
       "values": {
@@ -4131,7 +4681,23 @@
       "table_sha256": "9634ff88a256ddd28ec233408a44fd48ea3eea784dce5b93c67ed4b85ebf03cb",
       "names_rva": 97645740,
       "names_sha256": "68bb1db10bab612238339480ff00dbf4273ed1155260762885023ba8743ff671",
-      "labels": {}
+      "labels": {
+        "Very Slow": [
+          "VERY_SLOW"
+        ],
+        "Slow": [
+          "SLOW"
+        ],
+        "Normal": [
+          "NORMAL"
+        ],
+        "Quick": [
+          "QUICK"
+        ],
+        "Very Quick": [
+          "VERY_QUICK"
+        ]
+      }
     },
     "SIG_SHOT_DRIBBLE_PULLUP": {
       "values": {
@@ -9892,7 +10458,2360 @@
       "table_sha256": "84ee58aee085519bf1f541b21a415062f56ff8a7e5e06913dcd2de4fdd41e2b9",
       "names_rva": 97665654,
       "names_sha256": "3d46eed0ecfe435ef56363edbc509403672cdbb83edb6c8385f4415bb7890966",
-      "labels": {}
+      "labels": {
+        "A.J. Green": [
+          "AJ_GREEN"
+        ],
+        "A.J. Lawson": [
+          "AJ_LAWSON"
+        ],
+        "AJ Dybantsa": [
+          "AJ_DYBANTSA"
+        ],
+        "AJ Johnson": [
+          "AJ_JOHNSON"
+        ],
+        "Aaron Gordon": [
+          "AARON_GORDON"
+        ],
+        "Aaron Holiday": [
+          "AARON_HOLIDAY"
+        ],
+        "Aaron Nesmith": [
+          "AARON_NESMITH"
+        ],
+        "Aaron Wiggins": [
+          "AARON_WIGGINS"
+        ],
+        "Ace Bailey": [
+          "ACE_BAILEY"
+        ],
+        "Adam Flagler": [
+          "ADAM_FLAGLER"
+        ],
+        "Aday Mara": [
+          "ADAY_MARA"
+        ],
+        "Adem Bona": [
+          "ADEM_BONA"
+        ],
+        "Ajay Mitchell": [
+          "AJAY_MITCHELL"
+        ],
+        "Al Horford": [
+          "AL_HORFORD"
+        ],
+        "Alec Burks": [
+          "ALEC_BURKS"
+        ],
+        "Alex Caruso": [
+          "ALEX_CARUSO"
+        ],
+        "Alex Karaban": [
+          "ALEX_KARABAN"
+        ],
+        "Alex Len": [
+          "ALEX_LEN"
+        ],
+        "Alexandre Sarr": [
+          "ALEXANDRE_SARR"
+        ],
+        "Alijah Martin": [
+          "ALIJAH_MARTIN"
+        ],
+        "Allen Graves": [
+          "ALLEN_GRAVES"
+        ],
+        "Allen Iverson": [
+          "ALLEN_IVERSON"
+        ],
+        "Alondes  Williams": [
+          "ALONDES_WILLIAMS"
+        ],
+        "Alperen \u015eeng\u00fcn": [
+          "ALPEREN_SENGUN"
+        ],
+        "Amar'e Stoudemire": [
+          "AMARE_STOUDEMIRE"
+        ],
+        "Amen Thompson": [
+          "AMEN_THOMPSON"
+        ],
+        "Amir Coffey": [
+          "AMIR_COFFEY"
+        ],
+        "Andersson Garcia": [
+          "ANDERSSON_GARCIA"
+        ],
+        "Andrew Nembhard": [
+          "ANDREW_NEMBHARD"
+        ],
+        "Andrew Wiggins": [
+          "ANDREW_WIGGINS"
+        ],
+        "Anfernee Simons": [
+          "ANFERNEE_SIMONS"
+        ],
+        "Angela Dugalic": [
+          "ANGELA_DUGALIC"
+        ],
+        "Anthony Black": [
+          "ANTHONY_BLACK"
+        ],
+        "Anthony Davis": [
+          "ANTHONY_DAVIS"
+        ],
+        "Anthony Edwards": [
+          "ANTHONY_EDWARDS"
+        ],
+        "Anthony Gill": [
+          "ANTHONY_GILL"
+        ],
+        "Antonio Reeves": [
+          "ANTONIO_REEVES"
+        ],
+        "Arike Ogunbowale": [
+          "ARIKE_OGUNBOWALE"
+        ],
+        "Asa Newell": [
+          "ASA_NEWELL"
+        ],
+        "Ausar Thompson": [
+          "AUSAR_THOMPSON"
+        ],
+        "Austin Reaves": [
+          "AUSTIN_REAVES"
+        ],
+        "Austin Rivers": [
+          "AUSTIN_RIVERS"
+        ],
+        "Avery Bradley": [
+          "AVERY_BRADLEY"
+        ],
+        "Ayo Dosunmu": [
+          "AYO_DOSUNMU"
+        ],
+        "Bam Adebayo": [
+          "BAM_ADEBAYO"
+        ],
+        "Baylor Scheierman": [
+          "BAYLOR_SCHEIERMAN"
+        ],
+        "Beluba": [
+          "BELUBA"
+        ],
+        "Ben Saraf": [
+          "BEN_SARAF"
+        ],
+        "Ben Sheppard": [
+          "BEN_SHEPPARD"
+        ],
+        "Ben Simmons": [
+          "BEN_SIMMONS"
+        ],
+        "Bennedict Mathurin": [
+          "BENNEDICT_MATHURIN"
+        ],
+        "Bennett Stirtz": [
+          "BENNETT_STIRTZ"
+        ],
+        "Bez Mbeng": [
+          "BEZ_MBENG"
+        ],
+        "Bilal Coulibaly": [
+          "BILAL_COULIBALY"
+        ],
+        "Bill Laimbeer": [
+          "BILL_LAIMBEER"
+        ],
+        "Bismack Biyombo": [
+          "BISMACK_BIYOMBO"
+        ],
+        "Blake Griffin": [
+          "BLAKE_GRIFFIN"
+        ],
+        "Blake Hinson": [
+          "BLAKE_HINSON"
+        ],
+        "Blake Wesley": [
+          "BLAKE_WESLEY"
+        ],
+        "Bobby Portis Jr.": [
+          "BOBBY_PORTIS"
+        ],
+        "Bobi Klintman": [
+          "BOBI_KLINTMAN"
+        ],
+        "Bogdan Bogdanovi\u0107": [
+          "BOGDAN_BOGDANOVIC"
+        ],
+        "Bojan Bogdanovi\u0107": [
+          "BOJAN_BOGDANOVIC"
+        ],
+        "Bol Bol": [
+          "BOL_BOL"
+        ],
+        "Bradley Beal": [
+          "BRADLEY_BEAL"
+        ],
+        "Brandin Podziemski": [
+          "BRANDIN_PODZIEMSKI"
+        ],
+        "Brandon Boston Jr.": [
+          "BRANDON_BOSTON_JR"
+        ],
+        "Brandon Clarke": [
+          "BRANDON_CLARKE"
+        ],
+        "Brandon Ingram": [
+          "BRANDON_INGRAM"
+        ],
+        "Brandon Miller": [
+          "BRANDON_MILLER"
+        ],
+        "Brandon Williams": [
+          "BRANDON_WILLIAMS"
+        ],
+        "Brayden Burries": [
+          "BRAYDEN_BURRIES"
+        ],
+        "Breanna Stewart": [
+          "BREANNA_STEWART"
+        ],
+        "Brice Sensabaugh": [
+          "BRICE_SENSABAUGH"
+        ],
+        "Bronny James Jr.": [
+          "BRONNY_JAMES_JR"
+        ],
+        "Brook Lopez": [
+          "BROOK_LOPEZ"
+        ],
+        "Bruce Brown": [
+          "BRUCE_BROWN"
+        ],
+        "Bruno Fernando": [
+          "BRUNO_FERNANDO"
+        ],
+        "Bryce McGowens": [
+          "BRYCE_MCGOWENS"
+        ],
+        "Buddy Hield": [
+          "BUDDY_HIELD"
+        ],
+        "CJ McCollum": [
+          "CJ_MCCOLLUM"
+        ],
+        "Cade Cunningham": [
+          "CADE_CUNNINGHAM"
+        ],
+        "Caitlin Clark": [
+          "CAITLIN_CLARK"
+        ],
+        "Caleb Houstan": [
+          "CALEB_HOUSTAN"
+        ],
+        "Caleb Love": [
+          "CALEB_LOVE"
+        ],
+        "Caleb Martin": [
+          "CALEB_MARTIN"
+        ],
+        "Caleb Wilson": [
+          "CALEB_WILSON"
+        ],
+        "Cam Christie": [
+          "CAM_CHRISTIE"
+        ],
+        "Cam Spencer": [
+          "CAM_SPENCER"
+        ],
+        "Cam Whitmore": [
+          "CAM_WHITMORE"
+        ],
+        "Cameron Boozer": [
+          "CAMERON_BOOZER"
+        ],
+        "Cameron Carr": [
+          "CAMERON_CARR"
+        ],
+        "Cameron Johnson": [
+          "CAMERON_JOHNSON"
+        ],
+        "Cameron Payne": [
+          "CAMERON_PAYNE"
+        ],
+        "Cameron Reddish": [
+          "CAMERON_REDDISH"
+        ],
+        "Cameron Thomas": [
+          "CAMERON_THOMAS"
+        ],
+        "Caris LeVert": [
+          "CARIS_LEVERT"
+        ],
+        "Carlton Carrington": [
+          "CARLTON_CARRINGTON"
+        ],
+        "Carmelo Anthony": [
+          "CARMELO_ANTHONY"
+        ],
+        "Carter Bryant": [
+          "CARTER_BRYANT"
+        ],
+        "Cason Wallace": [
+          "CASON_WALLACE"
+        ],
+        "Cedric Coward": [
+          "CEDRIC_COWARD"
+        ],
+        "Chaney Johnson": [
+          "CHANEY_JOHNSON"
+        ],
+        "Charles Bassey": [
+          "CHARLES_BASSEY"
+        ],
+        "Charles Oakley": [
+          "CHARLES_OAKLEY"
+        ],
+        "Charlisse Leger-Walker": [
+          "CHARLISSE_LEGERWALKER"
+        ],
+        "Chauncey Billups": [
+          "CHAUNCEY_BILLUPS"
+        ],
+        "Chelsea Gray": [
+          "CHELSEA_GRAY"
+        ],
+        "Chet Holmgren": [
+          "CHET_HOLMGREN"
+        ],
+        "Chris Boucher": [
+          "CHRIS_BOUCHER"
+        ],
+        "Chris Brickley": [
+          "CHRIS_BRICKLEY"
+        ],
+        "Chris Cenac Jr.": [
+          "CHRIS_CENAC_JR"
+        ],
+        "Chris Duarte": [
+          "CHRIS_DUARTE"
+        ],
+        "Chris Ma\u00f1on": [
+          "CHRIS_MANON"
+        ],
+        "Chris Mullin": [
+          "CHRIS_MULLIN"
+        ],
+        "Chris Paul": [
+          "CHRIS_PAUL"
+        ],
+        "Chris Webber": [
+          "CHRIS_WEBBER"
+        ],
+        "Christian Anderson": [
+          "CHRISTIAN_ANDERSON"
+        ],
+        "Christian Braun": [
+          "CHRISTIAN_BRAUN"
+        ],
+        "Christian Wood": [
+          "CHRISTIAN_WOOD"
+        ],
+        "Chucky Hepburn": [
+          "CHUCKY_HEPBURN"
+        ],
+        "Chuma Okeke": [
+          "CHUMA_OKEKE"
+        ],
+        "Clint Capela": [
+          "CLINT_CAPELA"
+        ],
+        "Clyde Drexler": [
+          "CLYDE_DREXLER"
+        ],
+        "Coby White": [
+          "COBY_WHITE"
+        ],
+        "Cody Martin": [
+          "CODY_MARTIN"
+        ],
+        "Cody Williams": [
+          "CODY_WILLIAMS"
+        ],
+        "Cody Zeller": [
+          "CODY_ZELLER"
+        ],
+        "Colby Jones": [
+          "COLBY_JONES"
+        ],
+        "Cole Anthony": [
+          "COLE_ANTHONY"
+        ],
+        "Cole Swider": [
+          "COLE_SWIDER"
+        ],
+        "Collin Gillespie": [
+          "COLLIN_GILLESPIE"
+        ],
+        "Collin Murray-Boyles": [
+          "COLLIN_MURRAYBOYLES"
+        ],
+        "Collin Sexton": [
+          "COLLIN_SEXTON"
+        ],
+        "Cooper Flagg": [
+          "COOPER_FLAGG"
+        ],
+        "Corey Kispert": [
+          "COREY_KISPERT"
+        ],
+        "Cory Joseph": [
+          "CORY_JOSEPH"
+        ],
+        "Craig Porter Jr.": [
+          "CRAIG_PORTER_JR"
+        ],
+        "D'Angelo Russell": [
+          "DANGELO_RUSSELL"
+        ],
+        "DJ Augustin": [
+          "DJ_AUGUSTIN"
+        ],
+        "Daeqwon Plowden": [
+          "DAEQWON_PLOWDEN"
+        ],
+        "Dailyn Swain": [
+          "DAILYN_SWAIN"
+        ],
+        "Daishen Nix": [
+          "DAISHEN_NIX"
+        ],
+        "Dalano Banton": [
+          "DALANO_BANTON"
+        ],
+        "Dalen Terry": [
+          "DALEN_TERRY"
+        ],
+        "Dalton Knecht": [
+          "DALTON_KNECHT"
+        ],
+        "Damian Jones": [
+          "DAMIAN_JONES"
+        ],
+        "Damian Lillard": [
+          "DAMIAN_LILLARD"
+        ],
+        "Damion Lee": [
+          "DAMION_LEE"
+        ],
+        "Dan Rue": [
+          "DAN_RUE"
+        ],
+        "Daniel Gafford": [
+          "DANIEL_GAFFORD"
+        ],
+        "Daniel Theis": [
+          "DANIEL_THEIS"
+        ],
+        "Danilo Gallinari": [
+          "DANILO_GALLINARI"
+        ],
+        "Danny Green": [
+          "DANNY_GREEN"
+        ],
+        "Danny Wolf": [
+          "DANNY_WOLF"
+        ],
+        "Dante Exum": [
+          "DANTE_EXUM"
+        ],
+        "Danuel House": [
+          "DANUEL_HOUSE"
+        ],
+        "Dario \u0160ari\u0107": [
+          "DARIO_SARIC"
+        ],
+        "Dariq Whitehead": [
+          "DARIQ_WHITEHEAD"
+        ],
+        "Darius Acuff Jr.": [
+          "DARIUS_ACUFF_JR"
+        ],
+        "Darius Bazley": [
+          "DARIUS_BAZLEY"
+        ],
+        "Darius Garland": [
+          "DARIUS_GARLAND"
+        ],
+        "Daron Holmes II": [
+          "DARON_HOLMES_II"
+        ],
+        "Darren Collison": [
+          "DARREN_COLLISON"
+        ],
+        "Darryn Peterson": [
+          "DARRYN_PETERSON"
+        ],
+        "David Robinson": [
+          "DAVID_ROBINSON"
+        ],
+        "David Roddy": [
+          "DAVID_RODDY"
+        ],
+        "David West": [
+          "DAVID_WEST"
+        ],
+        "Davion Mitchell": [
+          "DAVION_MITCHELL"
+        ],
+        "Day'Ron Sharpe": [
+          "DAYRON_SHARPE"
+        ],
+        "De'Aaron Fox": [
+          "DEAARON_FOX"
+        ],
+        "De'Andre Hunter": [
+          "DEANDRE_HUNTER"
+        ],
+        "De'Anthony Melton": [
+          "DEANTHONY_MELTON"
+        ],
+        "DeAndre Jordan": [
+          "DEANDRE_JORDAN"
+        ],
+        "DeAndre' Bembry": [
+          "DEANDRE_BEMBRY"
+        ],
+        "DeJon Jarreau": [
+          "DEJON_JARREAU"
+        ],
+        "DeMar Derozan": [
+          "DEMAR_DEROZAN"
+        ],
+        "DeMarcus Cousins": [
+          "DEMARCUS_COUSINS"
+        ],
+        "Dean Wade": [
+          "DEAN_WADE"
+        ],
+        "Deandre Ayton": [
+          "DEANDRE_AYTON"
+        ],
+        "Dejounte Murray": [
+          "DEJOUNTE_MURRAY"
+        ],
+        "Delon Wright": [
+          "DELON_WRIGHT"
+        ],
+        "Deni Avdija": [
+          "DENI_AVDIJA"
+        ],
+        "Dennis Schr\u00f6der": [
+          "DENNIS_SCHRODER"
+        ],
+        "Dennis Smith Jr": [
+          "DENNIS_SMITH_JR"
+        ],
+        "Dereck Lively II": [
+          "DERECK_LIVELY_II"
+        ],
+        "Derek Fisher": [
+          "DEREK_FISHER"
+        ],
+        "Derik Queen": [
+          "DERIK_QUEEN"
+        ],
+        "Derrick Favors": [
+          "DERRICK_FAVORS"
+        ],
+        "Derrick Jones Jr.": [
+          "DERRICK_JONES_JR"
+        ],
+        "Derrick Rose": [
+          "DERRICK_ROSE"
+        ],
+        "Derrick White": [
+          "DERRICK_WHITE"
+        ],
+        "Desmond Bane": [
+          "DESMOND_BANE"
+        ],
+        "Devin Booker": [
+          "DEVIN_BOOKER"
+        ],
+        "Devin Carter": [
+          "DEVIN_CARTER"
+        ],
+        "Devin Vassell": [
+          "DEVIN_VASSELL"
+        ],
+        "Devonte' Graham": [
+          "DEVONTE_GRAHAM"
+        ],
+        "Dewayne Dedmon": [
+          "DEWAYNE_DEDMON"
+        ],
+        "Diana Taurasi": [
+          "DIANA_TAURASI"
+        ],
+        "Dillon Brooks": [
+          "DILLON_BROOKS"
+        ],
+        "Dillon Jones": [
+          "DILLON_JONES"
+        ],
+        "Dirk Nowitzki": [
+          "DIRK_NOWITZKI"
+        ],
+        "Domantas Sabonis": [
+          "DOMANTAS_SABONIS"
+        ],
+        "Dominick Barlow": [
+          "DOMINICK_BARLOW"
+        ],
+        "Dominique Wilkins": [
+          "DOMINIQUE_WILKINS"
+        ],
+        "Donovan Clingan": [
+          "DONOVAN_CLINGAN"
+        ],
+        "Donovan Mitchell": [
+          "DONOVAN_MITCHELL"
+        ],
+        "Donte DiVincenzo": [
+          "DONTE_DIVINCENZO"
+        ],
+        "Dorian Finney-Smith": [
+          "DORIAN_FINNEYSMITH"
+        ],
+        "Doug McDermott": [
+          "DOUG_MCDERMOTT"
+        ],
+        "Drake Powell": [
+          "DRAKE_POWELL"
+        ],
+        "Draymond Green": [
+          "DRAYMOND_GREEN"
+        ],
+        "Drew Eubanks": [
+          "DREW_EUBANKS"
+        ],
+        "Duncan Robinson": [
+          "DUNCAN_ROBINSON"
+        ],
+        "Duop Reath": [
+          "DUOP_REATH"
+        ],
+        "Dwight Howard": [
+          "DWIGHT_HOWARD"
+        ],
+        "Dwight Powell": [
+          "DWIGHT_POWELL"
+        ],
+        "Dwyane Wade": [
+          "DWYANE_WADE"
+        ],
+        "Dylan Cardwell": [
+          "DYLAN_CARDWELL"
+        ],
+        "Dylan Harper": [
+          "DYLAN_HARPER"
+        ],
+        "Dylan Windler": [
+          "DYLAN_WINDLER"
+        ],
+        "Dyson Daniels": [
+          "DYSON_DANIELS"
+        ],
+        "D\u0101vis Bert\u0101ns": [
+          "DAVIS_BERTANS"
+        ],
+        "E.J. Liddell": [
+          "EJ_LIDDELL"
+        ],
+        "Ebuka Okorie": [
+          "EBUKA_OKORIE"
+        ],
+        "Ed Davis": [
+          "ED_DAVIS"
+        ],
+        "Egor Demin": [
+          "EGOR_DEMIN"
+        ],
+        "Elfrid Payton": [
+          "ELFRID_PAYTON"
+        ],
+        "Elijah Harkless": [
+          "ELIJAH_HARKLESS"
+        ],
+        "Elton Brand": [
+          "ELTON_BRAND"
+        ],
+        "Enrique Freeman": [
+          "ENRIQUE_FREEMAN"
+        ],
+        "Eric Bledsoe": [
+          "ERIC_BLEDSOE"
+        ],
+        "Eric Gordon": [
+          "ERIC_GORDON"
+        ],
+        "Eugene Omoruyi": [
+          "EUGENE_OMORUYI"
+        ],
+        "Evan Fournier": [
+          "EVAN_FOURNIER"
+        ],
+        "Evan Mobley": [
+          "EVAN_MOBLEY"
+        ],
+        "Facundo Campazzo": [
+          "FACUNDO_CAMPAZZO"
+        ],
+        "Flau'jae Johnson": [
+          "FLAUJAE_JOHNSON"
+        ],
+        "Frank Kaminsky III": [
+          "FRANK_KAMINSKY_III"
+        ],
+        "Frank Ntilikina": [
+          "FRANK_NTILIKINA"
+        ],
+        "Franz Wagner": [
+          "FRANZ_WAGNER"
+        ],
+        "Fred VanVleet": [
+          "FRED_VANVLEET"
+        ],
+        "G.G. Jackson": [
+          "GG_JACKSON"
+        ],
+        "Gabe Vincent": [
+          "GABE_VINCENT"
+        ],
+        "Gabriela Jaquez": [
+          "GABRIELA_JAQUEZ"
+        ],
+        "Garrett Temple": [
+          "GARRETT_TEMPLE"
+        ],
+        "Garrison Mathews": [
+          "GARRISON_MATHEWS"
+        ],
+        "Gary Harris": [
+          "GARY_HARRIS"
+        ],
+        "Gary Payton II": [
+          "GARY_PAYTON_II"
+        ],
+        "Gary Trent Jr.": [
+          "GARY_TRENT_JR"
+        ],
+        "George Hill": [
+          "GEORGE_HILL"
+        ],
+        "Georges Niang": [
+          "GEORGES_NIANG"
+        ],
+        "Gianna Kneepkens": [
+          "GIANNA_KNEEPKENS"
+        ],
+        "Giannis Antetokounmpo": [
+          "GIANNIS_ANTETOKOUNMPO"
+        ],
+        "Glenn Robinson III": [
+          "GLENN_ROBINSON_III"
+        ],
+        "Goga Bitadze": [
+          "GOGA_BITADZE"
+        ],
+        "Goran Dragi\u0107": [
+          "GORAN_DRAGIC"
+        ],
+        "Gordon Hayward": [
+          "GORDON_HAYWARD"
+        ],
+        "Gorgui Dieng": [
+          "GORGUI_DIENG"
+        ],
+        "Grant Williams": [
+          "GRANT_WILLIAMS"
+        ],
+        "Grayson Allen": [
+          "GRAYSON_ALLEN"
+        ],
+        "Guerschon Yabusele": [
+          "GUERSCHON_YABUSELE"
+        ],
+        "Gui Santos": [
+          "GUI_SANTOS"
+        ],
+        "Hamidou Diallo": [
+          "HAMIDOU_DIALLO"
+        ],
+        "Hannes Steinbach": [
+          "HANNES_STEINBACH"
+        ],
+        "Harrison Barnes": [
+          "HARRISON_BARNES"
+        ],
+        "Harrison Ingram": [
+          "HARRISON_INGRAM"
+        ],
+        "Hassan Whiteside": [
+          "HASSAN_WHITESIDE"
+        ],
+        "Haywood Highsmith": [
+          "HAYWOOD_HIGHSMITH"
+        ],
+        "Herbert Jones": [
+          "HERBERT_JONES"
+        ],
+        "Hugo Gonzalez": [
+          "HUGO_GONZALEZ"
+        ],
+        "Hunter Tyson": [
+          "HUNTER_TYSON"
+        ],
+        "Immanuel Quickley": [
+          "IMMANUEL_QUICKLEY"
+        ],
+        "Isaac Jones": [
+          "ISAAC_JONES"
+        ],
+        "Isaac Okoro": [
+          "ISAAC_OKORO"
+        ],
+        "Isaiah Collier": [
+          "ISAIAH_COLLIER"
+        ],
+        "Isaiah Crawford": [
+          "ISAIAH_CRAWFORD"
+        ],
+        "Isaiah Hartenstein": [
+          "ISAIAH_HARTENSTEIN"
+        ],
+        "Isaiah Jackson": [
+          "ISAIAH_JACKSON"
+        ],
+        "Isaiah Joe": [
+          "ISAIAH_JOE"
+        ],
+        "Isaiah Livers": [
+          "ISAIAH_LIVERS"
+        ],
+        "Isaiah Stevens": [
+          "ISAIAH_STEVENS"
+        ],
+        "Isaiah Stewart": [
+          "ISAIAH_STEWART"
+        ],
+        "Isaiah Thomas": [
+          "ISAIAH_THOMAS"
+        ],
+        "Ish Smith": [
+          "ISH_SMITH"
+        ],
+        "Ivica Zubac": [
+          "IVICA_ZUBAC"
+        ],
+        "J. Cole": [
+          "J_COLE"
+        ],
+        "J.R. Smith": [
+          "JR_SMITH"
+        ],
+        "JD Davison": [
+          "JD_DAVISON"
+        ],
+        "JJ Redick": [
+          "JJ_REDICK"
+        ],
+        "JT Thor": [
+          "JT_THOR"
+        ],
+        "Ja Morant": [
+          "JA_MORANT"
+        ],
+        "JaVale McGee": [
+          "JAVALE_MCGEE"
+        ],
+        "Jabari Smith Jr.": [
+          "JABARI_SMITH_JR"
+        ],
+        "Jabari Walker": [
+          "JABARI_WALKER"
+        ],
+        "Jaden Hardy": [
+          "JADEN_HARDY"
+        ],
+        "Jaden Ivey": [
+          "JADEN_IVEY"
+        ],
+        "Jaden McDaniels": [
+          "JADEN_MCDANIELS"
+        ],
+        "Jaden Springer": [
+          "JADEN_SPRINGER"
+        ],
+        "Jae Crowder": [
+          "JAE_CROWDER"
+        ],
+        "Jae'Sean Tate": [
+          "JAESEAN_TATE"
+        ],
+        "Jaime Jaquez Jr.": [
+          "JAIME_JAQUEZ_JR"
+        ],
+        "Jake LaRavia": [
+          "JAKE_LARAVIA"
+        ],
+        "Jakob Poeltl": [
+          "JAKOB_POELTL"
+        ],
+        "Jakobe Walter": [
+          "JAKOBE_WALTER"
+        ],
+        "Jalen Brunson": [
+          "JALEN_BRUNSON"
+        ],
+        "Jalen Duren": [
+          "JALEN_DUREN"
+        ],
+        "Jalen Green": [
+          "JALEN_GREEN"
+        ],
+        "Jalen Hood-Schifino": [
+          "JALEN_HOODSCHIFINO"
+        ],
+        "Jalen Johnson": [
+          "JALEN_JOHNSON"
+        ],
+        "Jalen McDaniels": [
+          "JALEN_MCDANIELS"
+        ],
+        "Jalen Pickett": [
+          "JALEN_PICKETT"
+        ],
+        "Jalen Slawson": [
+          "JALEN_SLAWSON"
+        ],
+        "Jalen Smith": [
+          "JALEN_SMITH"
+        ],
+        "Jalen Suggs": [
+          "JALEN_SUGGS"
+        ],
+        "Jalen Williams": [
+          "JALEN_WILLIAMS"
+        ],
+        "Jalen Wilson": [
+          "JALEN_WILSON"
+        ],
+        "Jamal Cain": [
+          "JAMAL_CAIN"
+        ],
+        "Jamal Murray": [
+          "JAMAL_MURRAY"
+        ],
+        "Jamal Shead": [
+          "JAMAL_SHEAD"
+        ],
+        "Jamaree Bouyea": [
+          "JAMAREE_BOUYEA"
+        ],
+        "James Harden": [
+          "JAMES_HARDEN"
+        ],
+        "James Wiseman": [
+          "JAMES_WISEMAN"
+        ],
+        "Jamir Watkins": [
+          "JAMIR_WATKINS"
+        ],
+        "Jamison Battle": [
+          "JAMISON_BATTLE"
+        ],
+        "Jarace Walker": [
+          "JARACE_WALKER"
+        ],
+        "Jared Butler": [
+          "JARED_BUTLER"
+        ],
+        "Jared McCain": [
+          "JARED_MCCAIN"
+        ],
+        "Jaren Jackson Jr.": [
+          "JAREN_JACKSON_JR"
+        ],
+        "Jarred Vanderbilt": [
+          "JARRED_VANDERBILT"
+        ],
+        "Jarrett Allen": [
+          "JARRETT_ALLEN"
+        ],
+        "Jase Richardson": [
+          "JASE_RICHARDSON"
+        ],
+        "Jason Kidd": [
+          "JASON_KIDD"
+        ],
+        "Jason Preston": [
+          "JASON_PRESTON"
+        ],
+        "Jason Williams": [
+          "JASON_WILLIAMS"
+        ],
+        "Javon Small": [
+          "JAVON_SMALL"
+        ],
+        "Javonte Cooke": [
+          "JAVONTE_COOKE"
+        ],
+        "Javonte Green": [
+          "JAVONTE_GREEN"
+        ],
+        "Jaxson Hayes": [
+          "JAXSON_HAYES"
+        ],
+        "Jay Huff": [
+          "JAY_HUFF"
+        ],
+        "Jayden Quaintance": [
+          "JAYDEN_QUAINTANCE"
+        ],
+        "Jaylen Brown": [
+          "JAYLEN_BROWN"
+        ],
+        "Jaylen Clark": [
+          "JAYLEN_CLARK"
+        ],
+        "Jaylen Nowell": [
+          "JAYLEN_NOWELL"
+        ],
+        "Jaylen Wells": [
+          "JAYLEN_WELLS"
+        ],
+        "Jaylin Williams": [
+          "JAYLIN_WILLIAMS"
+        ],
+        "Jaylon Tyson": [
+          "JAYLON_TYSON"
+        ],
+        "Jayson Tatum": [
+          "JAYSON_TATUM"
+        ],
+        "Jeff Green": [
+          "JEFF_GREEN"
+        ],
+        "Jerami Grant": [
+          "JERAMI_GRANT"
+        ],
+        "Jeremiah Fears": [
+          "JEREMIAH_FEARS"
+        ],
+        "Jeremiah Robinson-Earl": [
+          "JEREMIAH_ROBINSONEARL"
+        ],
+        "Jeremy Lamb": [
+          "JEREMY_LAMB"
+        ],
+        "Jeremy Sochan": [
+          "JEREMY_SOCHAN"
+        ],
+        "Jerry West": [
+          "JERRY_WEST"
+        ],
+        "Jett Howard": [
+          "JETT_HOWARD"
+        ],
+        "Jevon Carter": [
+          "JEVON_CARTER"
+        ],
+        "Jimmy Butler": [
+          "JIMMY_BUTLER"
+        ],
+        "Joakim Noah": [
+          "JOAKIM_NOAH"
+        ],
+        "Joan Beringer": [
+          "JOAN_BERINGER"
+        ],
+        "Jock Landale": [
+          "JOCK_LANDALE"
+        ],
+        "Joe Harris": [
+          "JOE_HARRIS"
+        ],
+        "Joe Ingles": [
+          "JOE_INGLES"
+        ],
+        "Joel Embiid": [
+          "JOEL_EMBIID"
+        ],
+        "John Collins": [
+          "JOHN_COLLINS"
+        ],
+        "John Konchar": [
+          "JOHN_KONCHAR"
+        ],
+        "John Stockton": [
+          "JOHN_STOCKTON"
+        ],
+        "John Wall": [
+          "JOHN_WALL"
+        ],
+        "Johnny Davis": [
+          "JOHNNY_DAVIS"
+        ],
+        "Johnny Furphy": [
+          "JOHNNY_FURPHY"
+        ],
+        "Johnny Juzang": [
+          "JOHNNY_JUZANG"
+        ],
+        "Jonas Valan\u010di\u016bnas": [
+          "JONAS_VALANCIUNAS"
+        ],
+        "Jonathan Isaac": [
+          "JONATHAN_ISAAC"
+        ],
+        "Jonathan Kuminga": [
+          "JONATHAN_KUMINGA"
+        ],
+        "Jonathan Mogbo": [
+          "JONATHAN_MOGBO"
+        ],
+        "Jordan Clarkson": [
+          "JORDAN_CLARKSON"
+        ],
+        "Jordan Goodwin": [
+          "JORDAN_GOODWIN"
+        ],
+        "Jordan Hawkins": [
+          "JORDAN_HAWKINS"
+        ],
+        "Jordan McLaughlin": [
+          "JORDAN_MCLAUGHLIN"
+        ],
+        "Jordan Miller": [
+          "JORDAN_MILLER"
+        ],
+        "Jordan Poole": [
+          "JORDAN_POOLE"
+        ],
+        "Jordan Walsh": [
+          "JORDAN_WALSH"
+        ],
+        "Jose Alvarado": [
+          "JOSE_ALVARADO"
+        ],
+        "Josh Christopher": [
+          "JOSH_CHRISTOPHER"
+        ],
+        "Josh Giddey": [
+          "JOSH_GIDDEY"
+        ],
+        "Josh Green": [
+          "JOSH_GREEN"
+        ],
+        "Josh Hart": [
+          "JOSH_HART"
+        ],
+        "Josh Okogie": [
+          "JOSH_OKOGIE"
+        ],
+        "Josh Richardson": [
+          "JOSH_RICHARDSON"
+        ],
+        "Joshua Jefferson": [
+          "JOSHUA_JEFFERSON"
+        ],
+        "Jrue Holiday": [
+          "JRUE_HOLIDAY"
+        ],
+        "Juan Hernang\u00f3mez": [
+          "JUAN_HERNANGOMEZ"
+        ],
+        "Julian Champagnie": [
+          "JULIAN_CHAMPAGNIE"
+        ],
+        "Julian Phillips": [
+          "JULIAN_PHILLIPS"
+        ],
+        "Julian Strawther": [
+          "JULIAN_STRAWTHER"
+        ],
+        "Julius Randle": [
+          "JULIUS_RANDLE"
+        ],
+        "Jump Shot WNBA 1": [
+          "JUMP_SHOT_WNBA_1"
+        ],
+        "Jump Shot WNBA 10": [
+          "JUMP_SHOT_WNBA_10"
+        ],
+        "Jump Shot WNBA 11": [
+          "JUMP_SHOT_WNBA_11"
+        ],
+        "Jump Shot WNBA 12": [
+          "JUMP_SHOT_WNBA_12"
+        ],
+        "Jump Shot WNBA 13": [
+          "JUMP_SHOT_WNBA_13"
+        ],
+        "Jump Shot WNBA 14": [
+          "JUMP_SHOT_WNBA_14"
+        ],
+        "Jump Shot WNBA 15": [
+          "JUMP_SHOT_WNBA_15"
+        ],
+        "Jump Shot WNBA 16": [
+          "JUMP_SHOT_WNBA_16"
+        ],
+        "Jump Shot WNBA 17": [
+          "JUMP_SHOT_WNBA_17"
+        ],
+        "Jump Shot WNBA 18": [
+          "JUMP_SHOT_WNBA_18"
+        ],
+        "Jump Shot WNBA 19": [
+          "JUMP_SHOT_WNBA_19"
+        ],
+        "Jump Shot WNBA 2": [
+          "JUMP_SHOT_WNBA_2"
+        ],
+        "Jump Shot WNBA 20": [
+          "JUMP_SHOT_WNBA_20"
+        ],
+        "Jump Shot WNBA 21": [
+          "JUMP_SHOT_WNBA_21"
+        ],
+        "Jump Shot WNBA 22": [
+          "JUMP_SHOT_WNBA_22"
+        ],
+        "Jump Shot WNBA 23": [
+          "JUMP_SHOT_WNBA_23"
+        ],
+        "Jump Shot WNBA 24": [
+          "JUMP_SHOT_WNBA_24"
+        ],
+        "Jump Shot WNBA 25": [
+          "JUMP_SHOT_WNBA_25"
+        ],
+        "Jump Shot WNBA 26": [
+          "JUMP_SHOT_WNBA_26"
+        ],
+        "Jump Shot WNBA 27": [
+          "JUMP_SHOT_WNBA_27"
+        ],
+        "Jump Shot WNBA 28": [
+          "JUMP_SHOT_WNBA_28"
+        ],
+        "Jump Shot WNBA 29": [
+          "JUMP_SHOT_WNBA_29"
+        ],
+        "Jump Shot WNBA 3": [
+          "JUMP_SHOT_WNBA_3"
+        ],
+        "Jump Shot WNBA 30": [
+          "JUMP_SHOT_WNBA_30"
+        ],
+        "Jump Shot WNBA 31": [
+          "JUMP_SHOT_WNBA_31"
+        ],
+        "Jump Shot WNBA 32": [
+          "JUMP_SHOT_WNBA_32"
+        ],
+        "Jump Shot WNBA 33": [
+          "JUMP_SHOT_WNBA_33"
+        ],
+        "Jump Shot WNBA 34": [
+          "JUMP_SHOT_WNBA_34"
+        ],
+        "Jump Shot WNBA 35": [
+          "JUMP_SHOT_WNBA_35"
+        ],
+        "Jump Shot WNBA 36": [
+          "JUMP_SHOT_WNBA_36"
+        ],
+        "Jump Shot WNBA 37": [
+          "JUMP_SHOT_WNBA_37"
+        ],
+        "Jump Shot WNBA 38": [
+          "JUMP_SHOT_WNBA_38"
+        ],
+        "Jump Shot WNBA 39": [
+          "JUMP_SHOT_WNBA_39"
+        ],
+        "Jump Shot WNBA 4": [
+          "JUMP_SHOT_WNBA_4"
+        ],
+        "Jump Shot WNBA 5": [
+          "JUMP_SHOT_WNBA_5"
+        ],
+        "Jump Shot WNBA 6": [
+          "JUMP_SHOT_WNBA_6"
+        ],
+        "Jump Shot WNBA 7": [
+          "JUMP_SHOT_WNBA_7"
+        ],
+        "Jump Shot WNBA 8": [
+          "JUMP_SHOT_WNBA_8"
+        ],
+        "Jump Shot WNBA 9": [
+          "JUMP_SHOT_WNBA_9"
+        ],
+        "Justin Champagnie": [
+          "JUSTIN_CHAMPAGNIE"
+        ],
+        "Justin Edwards": [
+          "JUSTIN_EDWARDS"
+        ],
+        "Justin Holiday": [
+          "JUSTIN_HOLIDAY"
+        ],
+        "Justin Jackson": [
+          "JUSTIN_JACKSON"
+        ],
+        "Justin Minaya": [
+          "JUSTIN_MINAYA"
+        ],
+        "Justise Winslow": [
+          "JUSTISE_WINSLOW"
+        ],
+        "Jusuf Nurki\u0107": [
+          "JUSUF_NURKIC"
+        ],
+        "KJ Simpson": [
+          "KJ_SIMPSON"
+        ],
+        "Kai Jones": [
+          "KAI_JONES"
+        ],
+        "Kam Jones": [
+          "KAM_JONES"
+        ],
+        "Kareem Abdul-Jabbar": [
+          "KAREEM_ABDULJABBAR"
+        ],
+        "Karim L\u00f3pez": [
+          "KARIM_LOPEZ"
+        ],
+        "Karl Malone": [
+          "KARL_MALONE"
+        ],
+        "Karl-Anthony Towns": [
+          "KARLANTHONY_TOWNS"
+        ],
+        "Karlo Matkovi\u0107": [
+          "KARLO_MATKOVIC"
+        ],
+        "Kasparas Jakucionis": [
+          "KASPARAS_JAKUCIONIS"
+        ],
+        "Kawhi Leonard": [
+          "KAWHI_LEONARD"
+        ],
+        "Keaton Wagler": [
+          "KEATON_WAGLER"
+        ],
+        "Keaton Wallace": [
+          "KEATON_WALLACE"
+        ],
+        "Keegan Murray": [
+          "KEEGAN_MURRAY"
+        ],
+        "Keldon Johnson": [
+          "KELDON_JOHNSON"
+        ],
+        "Kelel Ware": [
+          "KELEL_WARE"
+        ],
+        "Kelly Olynyk": [
+          "KELLY_OLYNYK"
+        ],
+        "Kelly Oubre Jr.": [
+          "KELLY_OUBRE_JR"
+        ],
+        "Kelsey Plum": [
+          "KELSEY_PLUM"
+        ],
+        "Kemba Walker": [
+          "KEMBA_WALKER"
+        ],
+        "Kenrich Williams": [
+          "KENRICH_WILLIAMS"
+        ],
+        "Kentavious Caldwell-Pope": [
+          "KENTAVIOUS_CALDWELLPOPE"
+        ],
+        "Kenyon Martin Jr.": [
+          "KENYON_MARTIN_JR"
+        ],
+        "Keon Ellis": [
+          "KEON_ELLIS"
+        ],
+        "Keon Johnson": [
+          "KEON_JOHNSON"
+        ],
+        "Kessler Edwards": [
+          "KESSLER_EDWARDS"
+        ],
+        "Kevin Duckworth": [
+          "KEVIN_DUCKWORTH"
+        ],
+        "Kevin Durant": [
+          "KEVIN_DURANT"
+        ],
+        "Kevin Garnett": [
+          "KEVIN_GARNETT"
+        ],
+        "Kevin Huerter": [
+          "KEVIN_HUERTER"
+        ],
+        "Kevin Knox II": [
+          "KEVIN_KNOX_II"
+        ],
+        "Kevin Love": [
+          "KEVIN_LOVE"
+        ],
+        "Kevin Martin": [
+          "KEVIN_MARTIN"
+        ],
+        "Kevin Porter Jr.": [
+          "KEVIN_PORTER_JR"
+        ],
+        "Kevon Looney": [
+          "KEVON_LOONEY"
+        ],
+        "Keyonte George": [
+          "KEYONTE_GEORGE"
+        ],
+        "Khaman Maluach": [
+          "KHAMAN_MALUACH"
+        ],
+        "Khris Middleton": [
+          "KHRIS_MIDDLETON"
+        ],
+        "Kiki Rice": [
+          "KIKI_RICE"
+        ],
+        "Killian Hayes": [
+          "KILLIAN_HAYES"
+        ],
+        "Kingston Flemings": [
+          "KINGSTON_FLEMINGS"
+        ],
+        "Klay Thompson": [
+          "KLAY_THOMPSON"
+        ],
+        "Koa Peat": [
+          "KOA_PEAT"
+        ],
+        "Kobe Brown": [
+          "KOBE_BROWN"
+        ],
+        "Kobe Bufkin": [
+          "KOBE_BUFKIN"
+        ],
+        "Kobe Sanders": [
+          "KOBE_SANDERS"
+        ],
+        "Kon Knueppel": [
+          "KON_KNUEPPEL"
+        ],
+        "Kris Dunn": [
+          "KRIS_DUNN"
+        ],
+        "Kris Murray": [
+          "KRIS_MURRAY"
+        ],
+        "Kristaps Porzi\u0146\u0123is": [
+          "KRISTAPS_PORZINGIS"
+        ],
+        "Kyle Anderson": [
+          "KYLE_ANDERSON"
+        ],
+        "Kyle Filipowski": [
+          "KYLE_FILIPOWSKI"
+        ],
+        "Kyle Korver": [
+          "KYLE_KORVER"
+        ],
+        "Kyle Kuzma": [
+          "KYLE_KUZMA"
+        ],
+        "Kyle Lowry": [
+          "KYLE_LOWRY"
+        ],
+        "Kyrie Irving": [
+          "KYRIE_IRVING"
+        ],
+        "Kyshawn George": [
+          "KYSHAWN_GEORGE"
+        ],
+        "L. Shooter": [
+          "LETHAL_SHOOTER"
+        ],
+        "LD2K": [
+          "LD2K"
+        ],
+        "LaBaron Philon Jr.": [
+          "LABARON_PHILON_JR"
+        ],
+        "LaMarcus Aldridge": [
+          "LAMARCUS_ALDRIDGE"
+        ],
+        "LaMelo Ball": [
+          "LAMELO_BALL"
+        ],
+        "Lamar Odom": [
+          "LAMAR_ODOM"
+        ],
+        "Lamar Stevens": [
+          "LAMAR_STEVENS"
+        ],
+        "Landry Shamet": [
+          "LANDRY_SHAMET"
+        ],
+        "Larry Bird": [
+          "LARRY_BIRD"
+        ],
+        "Larry Nance Jr.": [
+          "LARRY_NANCE_JR"
+        ],
+        "Lauren Betts": [
+          "LAUREN_BETTS"
+        ],
+        "Lauri Markkanen": [
+          "LAURI_MARKKANEN"
+        ],
+        "LeBron James": [
+          "LEBRON_JAMES"
+        ],
+        "Leonard Miller": [
+          "LEONARD_MILLER"
+        ],
+        "Lester Qui\u00f1ones": [
+          "LESTER_QUINONES"
+        ],
+        "Liam McNeeley": [
+          "LIAM_MCNEELEY"
+        ],
+        "Lindy Waters III": [
+          "LINDY_WATERS_III"
+        ],
+        "Lonnie Walker IV": [
+          "LONNIE_WALKER_IV"
+        ],
+        "Lonzo Ball": [
+          "LONZO_BALL"
+        ],
+        "Louis Williams": [
+          "LOUIS_WILLIAMS"
+        ],
+        "Luguentz Dort": [
+          "LUGUENTZ_DORT"
+        ],
+        "Luka Don\u010di\u0107": [
+          "LUKA_DONCIC"
+        ],
+        "Luka Garza": [
+          "LUKA_GARZA"
+        ],
+        "Luke Kennard": [
+          "LUKE_KENNARD"
+        ],
+        "Luke Kornet": [
+          "LUKE_KORNET"
+        ],
+        "Magic Johnson": [
+          "MAGIC_JOHNSON"
+        ],
+        "Malachi Flynn": [
+          "MALACHI_FLYNN"
+        ],
+        "Malaki Branham": [
+          "MALAKI_BRANHAM"
+        ],
+        "Malcolm Brogdon": [
+          "MALCOLM_BROGDON"
+        ],
+        "Malevy Leons": [
+          "MALEVY_LEONS"
+        ],
+        "Malik Beasley": [
+          "MALIK_BEASLEY"
+        ],
+        "Malik Monk": [
+          "MALIK_MONK"
+        ],
+        "MarJon Beauchamp": [
+          "MARJON_BEAUCHAMP"
+        ],
+        "Marc Gasol": [
+          "MARC_GASOL"
+        ],
+        "Marcus Morris Sr.": [
+          "MARCUS_MORRIS_SR"
+        ],
+        "Marcus Sasser": [
+          "MARCUS_SASSER"
+        ],
+        "Marcus Smart": [
+          "MARCUS_SMART"
+        ],
+        "Mark Williams": [
+          "MARK_WILLIAMS"
+        ],
+        "Markelle Fultz": [
+          "MARKELLE_FULTZ"
+        ],
+        "Markieff Morris": [
+          "MARKIEFF_MORRIS"
+        ],
+        "Marquese Chriss": [
+          "MARQUESE_CHRISS"
+        ],
+        "Marvin Bagley III": [
+          "MARVIN_BAGLEY_III"
+        ],
+        "Mason Jones": [
+          "MASON_JONES"
+        ],
+        "Mason Plumlee": [
+          "MASON_PLUMLEE"
+        ],
+        "Matas Buzelis": [
+          "MATAS_BUZELIS"
+        ],
+        "Matisse Thybulle": [
+          "MATISSE_THYBULLE"
+        ],
+        "Matt Ryan": [
+          "MATT_RYAN"
+        ],
+        "Matthew Dellavedova": [
+          "MATTHEW_DELLAVEDOVA"
+        ],
+        "Maurice Harkless": [
+          "MAURICE_HARKLESS"
+        ],
+        "Max Christie": [
+          "MAX_CHRISTIE"
+        ],
+        "Max Strus": [
+          "MAX_STRUS"
+        ],
+        "Maxi Kleber": [
+          "MAXI_KLEBER"
+        ],
+        "Maxime Raynaud": [
+          "MAXIME_RAYNAUD"
+        ],
+        "Micah Peavy": [
+          "MICAH_PEAVY"
+        ],
+        "Micah Potter": [
+          "MICAH_POTTER"
+        ],
+        "Michael Carter-Williams": [
+          "MICHAEL_CARTERWILLIAMS"
+        ],
+        "Michael Jordan": [
+          "MICHAEL_JORDAN"
+        ],
+        "Michael Porter Jr.": [
+          "MICHAEL_PORTER_JR"
+        ],
+        "Mikal Bridges": [
+          "MIKAL_BRIDGES"
+        ],
+        "Mike Conley": [
+          "MIKE_CONLEY"
+        ],
+        "Mike Muscala": [
+          "MIKE_MUSCALA"
+        ],
+        "Mikel Brown Jr.": [
+          "MIKEL_BROWN_JR"
+        ],
+        "Miles Bridges": [
+          "MILES_BRIDGES"
+        ],
+        "Miles McBride": [
+          "MILES_MCBRIDE"
+        ],
+        "Mitchell Robinson": [
+          "MITCHELL_ROBINSON"
+        ],
+        "Mohamed Bamba": [
+          "MOHAMED_BAMBA"
+        ],
+        "Montrezl Harrell": [
+          "MONTREZL_HARRELL"
+        ],
+        "Mont\u00e9 Morris": [
+          "MONTE_MORRIS"
+        ],
+        "Morez Johnson Jr.": [
+          "MOREZ_JOHNSON_JR"
+        ],
+        "Moritz Wagner": [
+          "MORITZ_WAGNER"
+        ],
+        "Moses Moody": [
+          "MOSES_MOODY"
+        ],
+        "Mouhamed Gueye": [
+          "MOUHAMED_GUEYE"
+        ],
+        "Myles Turner": [
+          "MYLES_TURNER"
+        ],
+        "Nah'Shon Hyland": [
+          "NAHSHON_HYLAND"
+        ],
+        "Naji Marshall": [
+          "NAJI_MARSHALL"
+        ],
+        "Nassir Little": [
+          "NASSIR_LITTLE"
+        ],
+        "Nate Ament": [
+          "NATE_AMENT"
+        ],
+        "Nate Robinson": [
+          "NATE_ROBINSON"
+        ],
+        "Naz Reid": [
+          "NAZ_REID"
+        ],
+        "Neemias Queta": [
+          "NEEMIAS_QUETA"
+        ],
+        "Nemanja Bjelica": [
+          "NEMANJA_BJELICA"
+        ],
+        "Nerlens Noel": [
+          "NERLENS_NOEL"
+        ],
+        "Nick Richards": [
+          "NICK_RICHARDS"
+        ],
+        "Nick Smith Jr.": [
+          "NICK_SMITH_JR"
+        ],
+        "Nickeil Alexander-Walker": [
+          "NICKEIL_ALEXANDERWALKER"
+        ],
+        "Nicolas Batum": [
+          "NICOLAS_BATUM"
+        ],
+        "Nicolas Claxton": [
+          "NICOLAS_CLAXTON"
+        ],
+        "Nik Stauskas": [
+          "NIK_STAUSKAS"
+        ],
+        "Nikola Joki\u0107": [
+          "NIKOLA_JOKIC"
+        ],
+        "Nikola Jovi\u0107": [
+          "NIKOLA_JOVIC"
+        ],
+        "Nikola Topi\u0107": [
+          "NIKOLA_TOPIC"
+        ],
+        "Nikola Vu\u010devi\u0107": [
+          "NIKOLA_VUCEVIC"
+        ],
+        "Nique Clifford": [
+          "NIQUE_CLIFFORD"
+        ],
+        "Noa Essengue": [
+          "NOA_ESSENGUE"
+        ],
+        "Noah Clowney": [
+          "NOAH_CLOWNEY"
+        ],
+        "Nolan Traor\u00e9": [
+          "NOLAN_TRAORE"
+        ],
+        "Norman Powell": [
+          "NORMAN_POWELL"
+        ],
+        "OG Anunoby": [
+          "OG_ANUNOBY"
+        ],
+        "Obi Toppin": [
+          "OBI_TOPPIN"
+        ],
+        "Ochai Agbaji": [
+          "OCHAI_AGBAJI"
+        ],
+        "Oliver-Maxence Prosper": [
+          "OLIVIERMAXENCE_PROSPER"
+        ],
+        "Olivia Miles": [
+          "OLIVIA_MILES"
+        ],
+        "Olivier Sarr": [
+          "OLIVIER_SARR"
+        ],
+        "Onyeka Okongwu": [
+          "ONYEKA_OKONGWU"
+        ],
+        "Orlando Robinson": [
+          "ORLANDO_ROBINSON"
+        ],
+        "Oscar Robertson": [
+          "OSCAR_ROBERTSON"
+        ],
+        "Oshae Brissett": [
+          "OSHAE_BRISSETT"
+        ],
+        "Oso Ighodaro": [
+          "OSO_IGHODARO"
+        ],
+        "Otto Porter": [
+          "OTTO_PORTER"
+        ],
+        "Ousmane Dieng": [
+          "OUSMANE_DIENG"
+        ],
+        "PJ Tucker": [
+          "PJ_TUCKER"
+        ],
+        "PJ Washington": [
+          "PJ_WASHINGTON"
+        ],
+        "Pac\u00f4me Dadiet": [
+          "PACOME_DADIET"
+        ],
+        "Paolo Banchero": [
+          "PAOLO_BANCHERO"
+        ],
+        "Pascal Siakam": [
+          "PASCAL_SIAKAM"
+        ],
+        "Pat Connaughton": [
+          "PAT_CONNAUGHTON"
+        ],
+        "Patrick Baldwin Jr.": [
+          "PATRICK_BALDWIN_JR"
+        ],
+        "Patrick Beverley": [
+          "PATRICK_BEVERLEY"
+        ],
+        "Patrick Ewing": [
+          "PATRICK_EWING"
+        ],
+        "Patrick Williams": [
+          "PATRICK_WILLIAMS"
+        ],
+        "Pau Gasol": [
+          "PAU_GASOL"
+        ],
+        "Paul George": [
+          "PAUL_GEORGE"
+        ],
+        "Paul Millsap": [
+          "PAUL_MILLSAP"
+        ],
+        "Paul Pierce": [
+          "PAUL_PIERCE"
+        ],
+        "Paul Reed": [
+          "PAUL_REED"
+        ],
+        "Payton Pritchard": [
+          "PAYTON_PRITCHARD"
+        ],
+        "Pelle Larsson": [
+          "PELLE_LARSSON"
+        ],
+        "Penny Hardaway": [
+          "PENNY_HARDAWAY"
+        ],
+        "Peyton Watson": [
+          "PEYTON_WATSON"
+        ],
+        "Precious Achiuwa": [
+          "PRECIOUS_ACHIUWA"
+        ],
+        "Quentin Grimes": [
+          "QUENTIN_GRIMES"
+        ],
+        "Quinten Post": [
+          "QUINTEN_POST"
+        ],
+        "R.J. Hampton": [
+          "RJ_HAMPTON"
+        ],
+        "RJ Barrett": [
+          "RJ_BARRETT"
+        ],
+        "Rajon Rondo": [
+          "RAJON_RONDO"
+        ],
+        "Rashard Lewis": [
+          "RASHARD_LEWIS"
+        ],
+        "Rasheer Fleming": [
+          "RASHEER_FLEMING"
+        ],
+        "Raul Neto": [
+          "RAUL_NETO"
+        ],
+        "Raven Johnson": [
+          "RAVEN_JOHNSON"
+        ],
+        "Ray Allen": [
+          "RAY_ALLEN"
+        ],
+        "Rayan Rupert": [
+          "RAYAN_RUPERT"
+        ],
+        "Reed Sheppard": [
+          "REED_SHEPPARD"
+        ],
+        "Reggie Bullock": [
+          "REGGIE_BULLOCK"
+        ],
+        "Reggie Jackson": [
+          "REGGIE_JACKSON"
+        ],
+        "Richaun Holmes": [
+          "RICHAUN_HOLMES"
+        ],
+        "Ricky Council IV": [
+          "RICKY_COUNCIL_IV"
+        ],
+        "Ricky Rubio": [
+          "RICKY_RUBIO"
+        ],
+        "Robert Covington": [
+          "ROBERT_COVINGTON"
+        ],
+        "Robert Dillingham": [
+          "ROBERT_DILLINGHAM"
+        ],
+        "Robert Williams III": [
+          "ROBERT_WILLIAMS_III"
+        ],
+        "Ron Holland": [
+          "RON_HOLLAND"
+        ],
+        "Ronnie 2K": [
+          "RONNIE_2K"
+        ],
+        "Royce O'Neale": [
+          "ROYCE_ONEALE"
+        ],
+        "Rudy Gay": [
+          "RUDY_GAY"
+        ],
+        "Rudy Gobert": [
+          "RUDY_GOBERT"
+        ],
+        "Rui Hachimura": [
+          "RUI_HACHIMURA"
+        ],
+        "Russell Westbrook": [
+          "RUSSELL_WESTBROOK"
+        ],
+        "Ryan Arcidiacono": [
+          "RYAN_ARCIDIACONO"
+        ],
+        "Ryan Dunn": [
+          "RYAN_DUNN"
+        ],
+        "Ryan Nembhard": [
+          "RYAN_NEMBHARD"
+        ],
+        "Ryan Rollins": [
+          "RYAN_ROLLINS"
+        ],
+        "Sabrina Ionescu": [
+          "SABRINA_IONESCU"
+        ],
+        "Saddiq Bey": [
+          "SADDIQ_BEY"
+        ],
+        "Sam Hauser": [
+          "SAM_HAUSER"
+        ],
+        "Sam Merrill": [
+          "SAM_MERRILL"
+        ],
+        "Sam Perkins": [
+          "SAM_PERKINS"
+        ],
+        "Sandro Mamukelashvili": [
+          "SANDRO_MAMUKELASHVILI"
+        ],
+        "Santi Aldama": [
+          "SANTI_ALDAMA"
+        ],
+        "Scoot Henderson": [
+          "SCOOT_HENDERSON"
+        ],
+        "Scottie Barnes": [
+          "SCOTTIE_BARNES"
+        ],
+        "Scottie Pippen": [
+          "SCOTTIE_PIPPEN"
+        ],
+        "Scotty Pippen Jr.": [
+          "SCOTTY_PIPPEN_JR"
+        ],
+        "Serge Ibaka": [
+          "SERGE_IBAKA"
+        ],
+        "Sergio de Larrea": [
+          "SERGIO_DE_LARREA"
+        ],
+        "Seth Curry": [
+          "SETH_CURRY"
+        ],
+        "Shaedon Sharpe": [
+          "SHAEDON_SHARPE"
+        ],
+        "Shai Gilgeous-Alexander": [
+          "SHAI_GILGEOUSALEXANDER"
+        ],
+        "Shake Milton": [
+          "SHAKE_MILTON"
+        ],
+        "Shaquille O'Neal": [
+          "SHAQUILLE_ONEAL"
+        ],
+        "Shawn Marion": [
+          "SHAWN_MARION"
+        ],
+        "Sidy Cissoko": [
+          "SIDY_CISSOKO"
+        ],
+        "Simone Fontecchio": [
+          "SIMONE_FONTECCHIO"
+        ],
+        "Sion James": [
+          "SION_JAMES"
+        ],
+        "Skal Labissi\u00e8re": [
+          "SKAL_LABISSIERE"
+        ],
+        "Skylar Mays": [
+          "SKYLAR_MAYS"
+        ],
+        "Spencer Dinwiddie": [
+          "SPENCER_DINWIDDIE"
+        ],
+        "Stanley Johnson": [
+          "STANLEY_JOHNSON"
+        ],
+        "Stephen Curry": [
+          "STEPHEN_CURRY"
+        ],
+        "Stephon Castle": [
+          "STEPHON_CASTLE"
+        ],
+        "Steve Francis": [
+          "STEVE_FRANCIS"
+        ],
+        "Steve Kerr": [
+          "STEVE_KERR"
+        ],
+        "Steve Nash": [
+          "STEVE_NASH"
+        ],
+        "Steven Adams": [
+          "STEVEN_ADAMS"
+        ],
+        "Sviatoslav Mykhailiuk": [
+          "SVIATOSLAV_MYKHAILIUK"
+        ],
+        "TJ McConnell": [
+          "TJ_MCCONNELL"
+        ],
+        "TJ Warren": [
+          "TJ_WARREN"
+        ],
+        "Taelon Peter": [
+          "TAELON_PETER"
+        ],
+        "Taina Mair": [
+          "TAINA_MAIR"
+        ],
+        "Taj Gibson": [
+          "TAJ_GIBSON"
+        ],
+        "Talen Horton-Tucker": [
+          "TALEN_HORTONTUCKER"
+        ],
+        "Tari Eason": [
+          "TARI_EASON"
+        ],
+        "Tarris Reed Jr.": [
+          "TARRIS_REED_JR"
+        ],
+        "Taurean Prince": [
+          "TAUREAN_PRINCE"
+        ],
+        "Taylor Hendricks": [
+          "TAYLOR_HENDRICKS"
+        ],
+        "Terance Mann": [
+          "TERANCE_MANN"
+        ],
+        "Terrence Ross": [
+          "TERRENCE_ROSS"
+        ],
+        "Terrence Shannon Jr.": [
+          "TERRENCE_SHANNON_JR"
+        ],
+        "Terry Rozier III": [
+          "TERRY_ROZIER_III"
+        ],
+        "Terry Taylor": [
+          "TERRY_TAYLOR"
+        ],
+        "Thaddeus Young": [
+          "THADDEUS_YOUNG"
+        ],
+        "Thanasis Antetokounmpo": [
+          "THANASIS_ANTETOKOUNMPO"
+        ],
+        "Theo Pinson": [
+          "THEO_PINSON"
+        ],
+        "Thomas Bryant": [
+          "THOMAS_BRYANT"
+        ],
+        "Thomas Sorber": [
+          "THOMAS_SORBER"
+        ],
+        "Th\u00e9o Maledon": [
+          "THEO_MALEDON"
+        ],
+        "Tidjane Sala\u00fcn": [
+          "TIDJANE_SALAUN"
+        ],
+        "Tim Duncan": [
+          "TIM_DUNCAN"
+        ],
+        "Tim Frazier": [
+          "TIM_FRAZIER"
+        ],
+        "Tim Hardaway Jr.": [
+          "TIM_HARDAWAY_JR"
+        ],
+        "Timoth\u00e9 Luwawu-Cabarrot": [
+          "TIMOTHE_LUWAWUCABARROT"
+        ],
+        "Tobias Harris": [
+          "TOBIAS_HARRIS"
+        ],
+        "Tomas Satoransky": [
+          "TOMAS_SATORANSKY"
+        ],
+        "Toni Kuko\u010d": [
+          "TONI_KUKOC"
+        ],
+        "Tony Bradley": [
+          "TONY_BRADLEY"
+        ],
+        "Tony Parker": [
+          "TONY_PARKER"
+        ],
+        "Tony Snell": [
+          "TONY_SNELL"
+        ],
+        "Torrey Craig": [
+          "TORREY_CRAIG"
+        ],
+        "Toumani Camara": [
+          "TOUMANI_CAMARA"
+        ],
+        "Trae Young": [
+          "TRAE_YOUNG"
+        ],
+        "Tre Johnson": [
+          "TRE_JOHNSON"
+        ],
+        "Tre Jones": [
+          "TRE_JONES"
+        ],
+        "Tre Mann": [
+          "TRE_MANN"
+        ],
+        "Trendon Watford": [
+          "TRENDON_WATFORD"
+        ],
+        "Trevelin Queen": [
+          "TREVELIN_QUEEN"
+        ],
+        "Trevor Ariza": [
+          "TREVOR_ARIZA"
+        ],
+        "Trey Burke": [
+          "TREY_BURKE"
+        ],
+        "Trey Lyles": [
+          "TREY_LYLES"
+        ],
+        "Trey Murphy III": [
+          "TREY_MURPHY_III"
+        ],
+        "Tristan Thompson": [
+          "TRISTAN_THOMPSON"
+        ],
+        "Tristan da Silva": [
+          "TRISTAN_DA_SILVA"
+        ],
+        "Tristen Newton": [
+          "TRISTEN_NEWTON"
+        ],
+        "Troy Brown Jr.": [
+          "TROY_BROWN_JR"
+        ],
+        "Ty Jerome": [
+          "TY_JEROME"
+        ],
+        "TyTy Washington Jr.": [
+          "TYTY_WASHINGTON_JR"
+        ],
+        "Tyler Herro": [
+          "TYLER_HERRO"
+        ],
+        "Tyler Kolek": [
+          "TYLER_KOLEK"
+        ],
+        "Tyler Smith": [
+          "TYLER_SMITH"
+        ],
+        "Tyrese Haliburton": [
+          "TYRESE_HALIBURTON"
+        ],
+        "Tyrese Maxey": [
+          "TYRESE_MAXEY"
+        ],
+        "Tyson Etienne": [
+          "TYSON_ETIENNE"
+        ],
+        "Tyus Jones": [
+          "TYUS_JONES"
+        ],
+        "Udonis Haslem": [
+          "UDONIS_HASLEM"
+        ],
+        "V.J. Edgecombe": [
+          "VJ_EDGECOMBE"
+        ],
+        "Victor Oladipo": [
+          "VICTOR_OLADIPO"
+        ],
+        "Victor Wembanyama": [
+          "VICTOR_WEMBANYAMA"
+        ],
+        "Vince Carter": [
+          "VINCE_CARTER"
+        ],
+        "Vince Williams": [
+          "VINCE_WILLIAMS_JR"
+        ],
+        "Vladimir Radmanovi\u0107": [
+          "VLADIMIR_RADMANOVIC"
+        ],
+        "Vlatko \u010can\u010dar": [
+          "VLATKO_CANCAR"
+        ],
+        "V\u00edt Krej\u010d\u00ed": [
+          "VIT_KREJCI"
+        ],
+        "Walker Kessler": [
+          "WALKER_KESSLER"
+        ],
+        "Walter Clayton Jr.": [
+          "WALTER_CLAYTON_JR"
+        ],
+        "Wayne Ellington": [
+          "WAYNE_ELLINGTON"
+        ],
+        "Wendell Carter Jr.": [
+          "WENDELL_CARTER_JR"
+        ],
+        "Wendell Moore Jr.": [
+          "WENDELL_MOORE_JR"
+        ],
+        "Wenyen Gabriel": [
+          "WENYEN_GABRIEL"
+        ],
+        "Wesley Matthews": [
+          "WESLEY_MATTHEWS"
+        ],
+        "Will Barton": [
+          "WILL_BARTON"
+        ],
+        "Will Richard": [
+          "WILL_RICHARD"
+        ],
+        "Will Riley": [
+          "WILL_RILEY"
+        ],
+        "Willy Hernang\u00f3mez": [
+          "WILLY_HERNANGOMEZ"
+        ],
+        "Xavier Tillman": [
+          "XAVIER_TILLMAN"
+        ],
+        "Yang Hansen": [
+          "YANG_HANSEN"
+        ],
+        "Yanic Konan Niederhauser": [
+          "YANIC_KONAN_NIEDERHAUSER"
+        ],
+        "Yaxel Lendeborg": [
+          "YAXEL_LENDEBORG"
+        ],
+        "Yves Missi": [
+          "YVES_MISSI"
+        ],
+        "Zaccharie Risacher": [
+          "ZACCHARIE_RISACHER"
+        ],
+        "Zach Collins": [
+          "ZACH_COLLINS"
+        ],
+        "Zach Edey": [
+          "ZACH_EDEY"
+        ],
+        "Zach LaVine": [
+          "ZACH_LAVINE"
+        ],
+        "Zach Randolph": [
+          "ZACH_RANDOLPH"
+        ],
+        "Zeke Nnaji": [
+          "ZEKE_NNAJI"
+        ],
+        "Ziaire Williams": [
+          "ZIAIRE_WILLIAMS"
+        ],
+        "Zion Williamson": [
+          "ZION_WILLIAMSON"
+        ],
+        "Zuby Ejiofor": [
+          "ZUBY_EJIOFOR"
+        ],
+        "\u00d6mer Yurtseven": [
+          "OMER_YURTSEVEN"
+        ]
+      }
     },
     "SIG_FREEFALL_STYLE": {
       "values": {
@@ -14218,7 +17137,17 @@
       "table_sha256": "b0407f0a371fa4d855d2a5b4750e2f4fadc72e27ee1bd322ade178e81a8cae4e",
       "names_rva": 97696846,
       "names_sha256": "384d44b6fa7aab5778db8f3f94d6121515d4bfd8520e9abe5e903537d7f612eb",
-      "labels": {}
+      "labels": {
+        "Default": [
+          "DEFAULT"
+        ],
+        "Normal": [
+          "NORMAL"
+        ],
+        "Pro": [
+          "PRO"
+        ]
+      }
     }
   },
   "fields": {

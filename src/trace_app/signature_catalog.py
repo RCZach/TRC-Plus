@@ -25,7 +25,7 @@ def _document():
 
 def _table(build, field):
     document = _document()
-    if (not build or build.upper() != document['build'] or
+    if (not build or build.upper() not in {document['build'], *document.get('also_verified_builds', [])} or
             field.category != 'signatures' or field.kind != 'bits'):
         return {}
     binding = document['fields'].get(field.name) or document.get('primitives', {}).get(field.name)

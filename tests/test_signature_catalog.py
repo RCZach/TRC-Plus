@@ -292,3 +292,15 @@ def test_equal_import_aliases_do_not_warn_or_skip():
     result = profile.canonical_document(document, conflict_warnings=warnings)
     assert not warnings
     assert result['players'][0]['signatures'] == {'Dunk Package 1': 'LeBron James'}
+
+
+def test_identical_6aff76e7_tables_share_the_catalog():
+    profile = RecordProfile(json.loads(DEFAULT_PROFILE.read_text()))
+    new_build = '6AFF76E7:42B86000'
+    for name in ('Jumpshot Base', 'Dunk Package 2', 'Iso Cross Combo'):
+        field = profile.fields['signatures', name]
+        assert signature_catalog.choices(new_build, field) == signature_catalog.choices(BUILD, field) != {}
+    base = profile.fields['signatures', 'Jumpshot Base']
+    assert signature_catalog.resolve(new_build, base, 'Stephen Curry') == 172
+    with pytest.raises(RosterError, match='no unique native'):
+        signature_catalog.resolve('6AA2013D:36558000', base, 'Stephen Curry')
