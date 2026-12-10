@@ -77,7 +77,7 @@ def fetch_export_with_gameplans(names):
                 raise RosterError('The TRC export must be smaller than 128 MB.')
             parsed = json.loads(payload.decode('utf-8-sig'))
             for plan in validate_gameplans(parsed):
-                gameplans.setdefault(plan['team'].casefold(), plan)
+                gameplans.setdefault(plan['team_id'] or plan['team'].casefold(), plan)
             imported = import_document(parsed)
             if any(matching_name(player['name']) not in requested for player in imported['players']):
                 raise RosterError('TRC returned players outside the loaded roster request.')

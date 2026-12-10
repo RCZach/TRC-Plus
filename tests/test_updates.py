@@ -14,7 +14,7 @@ from trace_app.app import create_server
 from trace_app.update_installer import replace_application
 
 
-def release(version='1.1.1', **overrides):
+def release(version='1.2.1', **overrides):
     name = f'TRACE-{version}-windows-x64.zip'
     return {'tag_name': 'v' + version, 'body': 'New features', 'assets': [
         {'name': name, 'size': 1, 'digest': 'sha256:' + 'a' * 64,
@@ -22,8 +22,8 @@ def release(version='1.1.1', **overrides):
 
 
 @pytest.mark.parametrize('version,newer', [
-    ('0.2.0', False), ('0.6.0', False), ('0.10.0', False), ('1.0.0', False), ('1.0.10', False),
-    ('1.1.0', False), ('1.1.1', True), ('1.1.10', True), ('1.2.0', True), ('2.0.0', True),
+    ('0.2.0', False), ('0.6.0', False), ('1.0.10', False), ('1.1.0', False), ('1.1.10', False),
+    ('1.2.0', False), ('1.2.1', True), ('1.2.10', True), ('1.3.0', True), ('2.0.0', True),
 ])
 def test_version_check_is_numeric_and_never_downgrades(monkeypatch, version, newer):
     monkeypatch.setattr(updates, 'read_url', lambda *args: json.dumps(release(version)).encode())

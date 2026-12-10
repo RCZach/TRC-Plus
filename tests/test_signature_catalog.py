@@ -294,9 +294,9 @@ def test_equal_import_aliases_do_not_warn_or_skip():
     assert result['players'][0]['signatures'] == {'Dunk Package 1': 'LeBron James'}
 
 
-def test_identical_6aff76e7_tables_share_the_catalog():
+@pytest.mark.parametrize('new_build', ['6AFF76E7:42B86000', '6B0F74C0:40DB1000'])
+def test_identical_newer_build_tables_share_the_catalog(new_build):
     profile = RecordProfile(json.loads(DEFAULT_PROFILE.read_text()))
-    new_build = '6AFF76E7:42B86000'
     for name in ('Jumpshot Base', 'Dunk Package 2', 'Iso Cross Combo'):
         field = profile.fields['signatures', name]
         assert signature_catalog.choices(new_build, field) == signature_catalog.choices(BUILD, field) != {}

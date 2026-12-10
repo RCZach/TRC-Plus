@@ -19,6 +19,8 @@ releases.
 - `docs/updates.md` describes packaging, release publication, and in-app
   updates.
 - `docs/releases/` contains version-specific release notes.
+- `docs/new-build-procedure.md` is the step-by-step procedure, with scripts,
+  for supporting a new game executable build. Start there after a game update.
 
 ## Architecture
 

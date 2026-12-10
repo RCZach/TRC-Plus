@@ -1,8 +1,8 @@
 {
   "version": 1,
   "build": "6AD2E48C:36532000",
-  "also_verified_builds": ["6AFF76E7:42B86000"],
-  "also_verified_note": "6AFF76E7 (2026-12-01): scripts/extract_animation_enums.py on that executable produced the same 53 enums, 4,756 symbol/value pairs, and 71 field layouts as this catalog. User-confirmed in-game edits on that build matched the signatures section (Jumpshot Base 0 -> 4).",
+  "also_verified_builds": ["6AFF76E7:42B86000", "6B0F74C0:40DB1000"],
+  "also_verified_note": "6AFF76E7 (2026-12-01): scripts/extract_animation_enums.py on that executable produced the same 53 enums, 4,756 symbol/value pairs, and 71 field layouts as this catalog. User-confirmed in-game edits on that build matched the signatures section (Jumpshot Base 0 -> 4). 6B0F74C0 (2026-12-09): the same script on that executable again produced identical enums, symbol/value pairs, field layouts, and the Chew Gum primitive. Catalog names only; signature writes on that build still need their own in-game confirmation.",
   "source": "Native on-disk enum registrations and packed reflection; no process access",
   "enums": {
     "SIG_ISO_CROSSCOMBO": {

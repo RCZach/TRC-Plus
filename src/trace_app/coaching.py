@@ -8,15 +8,19 @@ import hashlib
 import struct
 
 from .roster import RosterError
-from .team_sections import (TEAM_BUILD, NEW_TEAM_BUILD, TEAM_STAFF_OFFSET, STAFF_SIZE, COACH_FIELDS,
+from .team_sections import (TEAM_BUILD, NEW_TEAM_BUILD, BUILD_6B0F74C0, TEAM_STAFF_OFFSET, STAFF_SIZE, COACH_FIELDS,
                             COACH_CHOICE_FIELDS, BUILD_CODE_PROOFS, coach_choice_options, coach_value_recognized,
                             read_coach_value, write_coach_value, verified_team_sections)
 
 # Builds whose coaching write path is proven. 6AFF76E7 reads its roster through
 # the game's own player count. The count pinned in the connection status catches
 # roster-length changes, so no empty sentinel slot follows its last record.
-COACHING_BUILDS = frozenset({TEAM_BUILD, NEW_TEAM_BUILD})
-COUNTED_ROSTER_BUILDS = frozenset({NEW_TEAM_BUILD})
+# 6B0F74C0 (2026-12-09, user-approved on readback evidence): its code and
+# dispatch proofs are relocated in team_sections, and the coach values Trace
+# last journaled on 6AFF76E7 read back unchanged for the Raptors (8/8), Bulls
+# (10/10), Lakers, Heat and Spurs (4/4 each), playbook and emphasis included.
+COACHING_BUILDS = frozenset({TEAM_BUILD, NEW_TEAM_BUILD, BUILD_6B0F74C0})
+COUNTED_ROSTER_BUILDS = frozenset({NEW_TEAM_BUILD, BUILD_6B0F74C0})
 
 
 def coaching_value(name, value, build=None):

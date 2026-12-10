@@ -160,18 +160,19 @@ def create_server(port: int, data_path: Path, profile_path: Path = DEFAULT_PROFI
                         imported = game.profile.canonical_document(imported)
                         if document.get('merge'):
                             sync_roster = game.profile.canonical_document(sync_roster)
-                    applied_plans = []
+                    applied_plans, plan_players = [], []
                     if document.get('merge') and document.get('gameplans'):
                         if game is None or not game.identity:
                             warnings.append('TRC game plans need a loaded game roster; skipped.')
                         else:
                             plans = validate_gameplans({'gameplans': document.get('gameplans')})
-                            imported, sync_roster, plan_warnings, applied_plans = apply_gameplans(
+                            imported, sync_roster, plan_warnings, applied_plans, plan_players = apply_gameplans(
                                 plans, imported, sync_roster, game.identity['build'])
                             warnings.extend(plan_warnings)
                     response = {'roster': imported, 'warnings': warnings}
                     if document.get('merge'):
                         response['gameplan_team_ids'] = applied_plans
+                        response['gameplan_player_ids'] = plan_players
                         response['sync_roster'] = sync_roster
                         response['matched_player_ids'] = sorted(matched_ids)
                     return self.reply(200, response)

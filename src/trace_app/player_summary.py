@@ -11,7 +11,12 @@ SUMMARY_BUILD = '6ad2e48c:36532000'
 # 6AFF76E7:42B86000 (2026-11-29, live read-only): overall and position matched
 # the 6AD2E48C load for all 1,425 uniquely named players compared, and the
 # +0x60 team list produced 204 validated teams with names and abbreviations.
-SUMMARY_BUILDS = frozenset({SUMMARY_BUILD, '6aff76e7:42b86000'})
+# 6B0F74C0:40DB1000 (2026-12-09, live read-only): overall/position matched the
+# Nov 22 load for 1,377 of 1,423 uniquely named players (the rest are rating
+# changes since then; only 2 positions differ), and the team list produced 204
+# validated teams. 1,274 of the 1,546 last field values Trace wrote on 6AFF76E7
+# still read back identically through the same profile offsets.
+SUMMARY_BUILDS = frozenset({SUMMARY_BUILD, '6aff76e7:42b86000', '6b0f74c0:40db1000'})
 # Confirmed against the user's displayed primary and secondary positions.
 POSITIONS = {0: 'PG', 1: 'SG', 2: 'SF', 3: 'PF', 4: 'C', 5: None}
 

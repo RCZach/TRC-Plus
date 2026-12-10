@@ -219,6 +219,16 @@ def test_real_new_build_pins_every_code_proof_trace_checks():
     assert set(team_sections.BUILD_DISPATCH_PROOFS[team_sections.NEW_TEAM_BUILD]) == set(team_sections.DISPATCH_PROOFS)
 
 
+def test_6b0f74c0_pins_every_proof_and_coach_choices():
+    build = team_sections.BUILD_6B0F74C0
+    assert set(team_sections.BUILD_CODE_PROOFS[build]) == set(CODE_PROOFS)
+    assert set(team_sections.BUILD_DISPATCH_PROOFS[build]) == set(team_sections.DISPATCH_PROOFS)
+    assert team_sections.BUILD_POE_TABLES[build] == team_sections.POE_TABLE_RVA + 0x23F90
+    assert team_sections.coach_choice_options(build, 'Playbook')['03 Lakers'] == 230
+    from trace_app.coaching import COACHING_BUILDS, COUNTED_ROSTER_BUILDS
+    assert build in COACHING_BUILDS and build in COUNTED_ROSTER_BUILDS
+
+
 def test_coach_choice_codec_preserves_neighboring_bits():
     raw = bytearray(0x1A0)
     raw[0x122:0x124] = (0xFE00 | 72).to_bytes(2, 'little')  # Padding0 bits set

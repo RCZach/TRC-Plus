@@ -183,6 +183,31 @@ def test_verified_hotzone_names_use_profile_options_without_learning_game_ids():
         game.normalize_value('hotzones', 'Under Basket', 'Hot')
 
 
+@pytest.mark.parametrize('build', ['6AD2E48C:36532000', '6AFF76E7:42B86000'])
+def test_trc_position_labels_resolve_from_profile_options(build):
+    game = GameConnection.__new__(GameConnection)
+    game.profile = RecordProfile(json.loads(DEFAULT_PROFILE.read_text(encoding='utf-8')))
+    game.identity = {'build': build}
+    game.catalog = type('NoCatalog', (), {'resolve': lambda *args: pytest.fail('positions must not use learned IDs')})()
+    before = bytearray(game.profile.stride)
+    before[0x12D] = 0xC8 | (1 << 3) | 0  # PG / SG, with the neighbouring bits set
+    after, changes, warnings = game.profile.patch(
+        bytes(before), {'vitals': {'Position': 'SF', 'Secondary Position': 'None'}},
+        game.normalize_value, build)
+    assert warnings == []
+    assert {(c['field'], c['old'], c['value']) for c in changes} == {
+        ('Position', 0, 2), ('Secondary Position', 1, 5)}
+    assert after[0x12D] == 0xC0 | (5 << 3) | 2  # bits 6-7 preserved
+    assert [game.normalize_value('vitals', 'Position', label) for label in ('pg', 'SG', 'SF', 'PF', ' C ')] == [0, 1, 2, 3, 4]
+    with pytest.raises(RosterError, match='choose one of'):
+        game.normalize_value('vitals', 'Position', 'None')  # primary has no None
+    with pytest.raises(RosterError, match='choose one of'):
+        game.normalize_value('vitals', 'Secondary Position', 'G')
+    game.identity = {'build': 'another-build'}
+    with pytest.raises(RosterError, match='not verified for this game build'):
+        game.normalize_value('vitals', 'Position', 'SF')
+
+
 def test_rating_and_cross_byte_badge_encoding_preserve_neighbor_bits():
     rating = Field('attributes', 'Driving Layup', 0, 8, 0)
     for value in (25, 80, 99):
@@ -768,6 +793,9 @@ def test_counted_community_roster_skips_blank_slots_read_only(tmp_path):
     assert ['vitals', 'Play Type 1'] in status['writable_fields']
     assert {('vitals', f'Play Type {n}') for n in (2, 3, 4)} | {('vitals', 'Play Initiator'), ('tendencies', 'Touches')} <= {
         tuple(key) for key in status['writable_fields']}
+    assert {('vitals', 'Position'), ('vitals', 'Secondary Position')} <= {
+        tuple(key) for key in status['writable_fields']}
+    assert ['advanced', 'POSITIONEDITED'] not in status['writable_fields']
     assert ['vitals', 'First Name'] not in status['writable_fields']
     assert status['roster_identity']
     memory.build = 'OTHER:BUILD'
@@ -779,6 +807,43 @@ def test_counted_community_roster_skips_blank_slots_read_only(tmp_path):
     assert len(ids) == count - 1
     assert 'game-120' not in ids and ids[-1] == f'game-{count - 1}'
     assert loaded['warnings'] == []
+    assert not memory.writes
+
+
+def test_6b0f74c0_counted_roster_loads_read_only(tmp_path):
+    game = FakeGame(tmp_path)
+    memory = game.memory
+    memory.build = '6B0F74C0:40DB1000'
+    stride = game.profile.stride
+    count = 130
+    memory.data = bytearray(stride * (count + 1))
+    for index in range(count):
+        memory.data[index * stride:(index + 1) * stride] = _named_record(stride, f'First{index}', f'Last{index}')
+    root, roster = 0x300000, 0x300100
+    original_read = memory.read
+
+    def read(address, size):
+        if address == memory.module_base + 0x9AF24E8:
+            return struct.pack('<Q', root)
+        if address == root + COMMUNITY_ROSTER_POINTER_OFFSET:
+            return struct.pack('<Q', roster)
+        if address == roster + COMMUNITY_PLAYER_COUNT_OFFSET:
+            return struct.pack('<I', count)
+        if address == roster + COMMUNITY_PLAYER_TABLE_OFFSET:
+            return struct.pack('<Q', memory.base)
+        return original_read(address, size)
+
+    memory.read = read
+    status = game.status()
+    assert status['array_source'] == 'validated community path' and status['array_count'] == count
+    # Same approved fields as 6AFF76E7 (readback evidence); writing still needs
+    # explicit authorization and a pinned roster identity.
+    assert status['can_write'] is True and status['writes_enabled'] is False
+    assert {('attributes', 'Driving Layup'), ('vitals', 'Position'), ('vitals', 'Play Type 4'),
+            ('hotzones', 'Close Left')} <= {tuple(key) for key in status['writable_fields']}
+    assert ['vitals', 'First Name'] not in status['writable_fields']
+    assert status['roster_identity']
+    assert len(game.load()['roster']['players']) == count
     assert not memory.writes
 
 

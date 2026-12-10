@@ -1,6 +1,6 @@
 # TRACE
 
-[Download TRACE 1.1.0](https://github.com/RCZach/TRC-Plus/releases/tag/v1.1.0).
+[Download TRACE 1.2.0](https://github.com/RCZach/TRC-Plus/releases/tag/v1.2.0).
 Beta downloads are manual; the in-app updater checks stable releases only. See
 [publishing updates](docs/updates.md) for the release process.
 
@@ -8,7 +8,7 @@ Beta downloads are manual; the in-app updater checks stable releases only. See
 
 ### Portable Windows release
 
-Extract the entire `TRACE-1.1.0-windows-x64.zip`, then double-click
+Extract the entire `TRACE-1.2.0-windows-x64.zip`, then double-click
 `TRACE.exe`. It opens its own desktop window. Keep its `_internal` folder beside
 the executable. Closing the app window also stops its local backend.
 Python and Cheat Engine are not
@@ -87,7 +87,9 @@ NBA 2K27 may keep thousands of NBA and custom players in the same game table. Af
 
 ### Submitted Team Logs
 
-**Sync from TRC** also stages submitted Team Logs game plans returned for the matched roster. Trace identifies the game team through its lineup players and includes supported coaching sliders, playbook and emphasis choices, plus starters' Touches, Play Initiator, and Play Types in the same preview. An unresolved player or a lineup spread across multiple game teams causes the plan to be skipped. Verify any warnings before selecting **Apply to game**. Starting assignments and rotation minutes stay read-only.
+**Sync from TRC** also stages submitted Team Logs game plans returned for the matched roster. Each starter whose name matches exactly one loaded player gets their Touches, Play Initiator, and Play Types, whichever game team they are on. The coaching sliders, playbook, and emphasis choices go to the game team that holds the most of the website team's players. Same-named game teams are told apart by their players, never by name. If the vote is tied or no player matches, only the coach settings are skipped, with a warning. Unmatched or ambiguous starters are also listed as warnings. Verify any warnings before selecting **Apply to game**. Starting assignments and rotation minutes stay read-only.
+
+On builds with verified position mappings (`6AD2E48C:36532000` and `6AFF76E7:42B86000`), **Sync from TRC** also sets each player's primary position to their website position and clears the secondary position to None.
 
 ### Manual export
 
@@ -102,7 +104,7 @@ NBA 2K27 may keep thousands of NBA and custom players in the same game table. Af
 
 The editor uses Windows `OpenProcess`, `ReadProcessMemory`, and `WriteProcessMemory` through Python's standard library. It checks the executable's full path, module base, PE headers, PID, process creation time, and current player-array pointer. Read operations request read access; write access is requested only when applying an enabled, matching-build plan. Windows access failures are reported directly. The editor does not install drivers or modify game protections. If the game is running elevated, the editor may need matching privileges.
 
-The bundled profile's primary roster address is bound to build `6AD2E48C:36532000`. If a game update changes the fingerprint, TRACE reports it and tries only its separately validated fallback paths. A custom profile can specify its fingerprint with `Base.Verified Build`, or use `--game-build` for a legacy profile that has no fingerprint.
+The bundled profile's primary roster address is bound to build `6AD2E48C:36532000`. If a game update changes the fingerprint, TRACE reports it and tries only its separately validated fallback paths. Steam builds `6AFF76E7:42B86000` and `6B0F74C0:40DB1000` load through the game's own counted roster path. `6B0F74C0:40DB1000` is the December 2026 update. It supports the same reviewed player and coaching writes as `6AFF76E7:42B86000`. Developers bringing up a later build should follow [docs/new-build-procedure.md](docs/new-build-procedure.md). A custom profile can specify its fingerprint with `Base.Verified Build`, or use `--game-build` for a legacy profile that has no fingerprint.
 
 Plans expire after five minutes. Every affected player identity and edited field is compared before the first write. Unrelated game caches do not invalidate the update. Only changed byte ranges are written and verified; a failure attempts rollback on the same process and array. Recovery bytes and outcomes are flushed to `data/game_updates.jsonl` (or beside a custom `--data` file). In-game activity can invalidate a preview; keep the roster idle during an update. Where Trace verifies the roster count, it skips empty slots and continues through the counted table. Other roster lookups stop at the first empty last name. Both paths cap loading at 6,000 slots. Settings changes invalidate loaded memory snapshots and require reloading. The bundled Cheat Engine artifacts remain development references and are not needed to run the editor.
 

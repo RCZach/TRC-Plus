@@ -117,7 +117,22 @@ PROPERTY_PROOFS['PlaybookID'] = (144901008, 'cf55ebac4aa0f9982201000002000000000
 # ('coaching') and coaching writes stay off on this build. Rotation, staff, coach diagnostics,
 # emphasis, and playbook are read only.
 NEW_TEAM_BUILD = '6aff76e7:42b86000'
-PROPERTY_RVA_DELTAS = {TEAM_BUILD: 0, NEW_TEAM_BUILD: 0x22F90}
+# Build 6B0F74C0:40DB1000. Located offline in the executable file, 2026-12-09:
+# - All 47 property descriptors and the POE label table match at one uniform
+#   +0x23F90 shift.
+# - SetStaff_Internal, SetCoachAttribute, SetAttribute, SetSystemAbilityByIndex
+#   and SetPlayingTime each have a unique match in .text for the 6AD2E48C audit
+#   bytes with only RIP-relative and branch displacements masked.
+# - SetLineupPlayerByIndex is again the only code referencing its name string;
+#   its .pdata function is 1,646 bytes like 6AFF76E7's, the reference sits at
+#   the same function offset (+0x11D), and the cmp r8d, 0x14 bound is present.
+# - Each dispatch table is at the same-position RIP-relative lea. Its
+#   table-relative entries, rebased to the 6AFF76E7 function and table
+#   addresses, reproduce that build's pinned table digests exactly.
+# Every hash pins this build's own bytes. Coach choices and coaching writes
+# are enabled below and in coaching.py on readback evidence.
+BUILD_6B0F74C0 = '6b0f74c0:40db1000'
+PROPERTY_RVA_DELTAS = {TEAM_BUILD: 0, NEW_TEAM_BUILD: 0x22F90, BUILD_6B0F74C0: 0x23F90}
 BUILD_CODE_PROOFS = {
     TEAM_BUILD: CODE_PROOFS,
     NEW_TEAM_BUILD: {
@@ -133,6 +148,14 @@ BUILD_CODE_PROOFS = {
         # the whole function per .pdata (0x2F28E40-0x2F294AE).
         'TEAMDATA::SetLineupPlayerByIndex': (49450560, 1646, 'fb3bc21028e14872a58464981208046325f195dc8c3a70b9b320e6decc177f0b'),
     },
+    BUILD_6B0F74C0: {
+        'TEAMDATA::SetStaff_Internal': (0x2F9BCD0, 905, '550e1c39bcaa8058080672d9ae569c5b19b23aabd6ec7c9cce9ee6be165f1599'),
+        'STAFFDATA::SetCoachAttribute': (0x2F90000, 584, '879cf9f4b856bff875064fb657b0180028c217679a80fe4177dbfc71c0df3e92'),
+        'STAFFDATA::SetAttribute': (0x2F8FBA0, 247, 'e1923b7aa7358750afe374cec6f8a1473296eefd9c6d4abf7f65c93c0d69cf74'),
+        'STAFFDATA::SetSystemAbilityByIndex': (0x2F90380, 258, '26271f656ebda1ff50cdfb9a9707bf5697abe19d93713d1110994d4453b78404'),
+        'PLAYERDATA::SetPlayingTime': (0x2363560, 211, '9f7d984cc1947c16e6f9d13ad7f42107b3b269944f65583767a0f98ae82f3813'),
+        'TEAMDATA::SetLineupPlayerByIndex': (0x2F28F10, 1646, '110c714dd326599b4908ce863bcc473b05937da86bfdfd7eb99edb3b219358ab'),
+    },
 }
 # 6AFF76E7 switch tables (2026-11-30, offline): each was found as the same-position
 # RIP-relative lea in the relocated function. Every entry resolves to the same
@@ -145,6 +168,12 @@ BUILD_DISPATCH_PROOFS = {
         'STAFFDATA::SetCoachAttribute:0': (125118060, 96, '00d61b3c87013660e230ad642537bb7b38a688d7ce716342e9cee28c14721049'),
         'STAFFDATA::SetCoachAttribute:1': (125118156, 28, '857205c0430f074ffbbad1c0f0b2c3d13eae793c6d74a93edc14d027870dc34f'),
         'STAFFDATA::SetSystemAbilityByIndex:0': (125118216, 32, 'd725ab3b650aea155bd67f5473199c243d08b4bf6de60203db7c82f4ebe67bda'),
+    },
+    BUILD_6B0F74C0: {
+        'STAFFDATA::SetAttribute:0': (0x7753614, 28, '5fe7aa4b79544b0f982f4f98174f128a5d731115ae8b3ed124c1659355b9e3c2'),
+        'STAFFDATA::SetCoachAttribute:0': (0x77536AC, 96, '03d8ff5b912534b8134d2ee3067b9a5bad75446b779331cf154fbe957bd81e54'),
+        'STAFFDATA::SetCoachAttribute:1': (0x775370C, 28, 'de8466a81d19c5ce884b12e9097ebdeffb12b09c038fc34c1b615050283add40'),
+        'STAFFDATA::SetSystemAbilityByIndex:0': (0x7753748, 32, 'd58cda63939761da1fa31bf907d16fdf43c04f2d8ef75d36f63fc08ec10a75df'),
     },
 }
 BUILD_DESERIALIZER_PROOFS = {TEAM_BUILD: TEAM_DESERIALIZER_PROOF}
@@ -202,6 +231,11 @@ COACH_CHOICES = {
     },
 }
 
+# Same native playbook/emphasis IDs on 6B0F74C0: journaled 6AFF76E7 choices
+# (e.g. Bulls playbook 57 and all six emphasis slots, Raptors playbook 18)
+# read back unchanged, and every team's values are inside the native bounds.
+COACH_CHOICES[BUILD_6B0F74C0] = COACH_CHOICES[NEW_TEAM_BUILD]
+
 
 def coach_choice_options(build, name):
     return COACH_CHOICES.get((build or '').casefold(), {}).get(name)
@@ -229,7 +263,7 @@ def coach_value_recognized(build, raw, name):
     if name in COACH_CHOICE_FIELDS:
         return coach_choice_options(build, name) is not None and read_coach_value(raw, name) < COACH_CHOICE_FIELDS[name][4]
     return raw[COACH_FIELDS[name]] <= 100
-BUILD_POE_TABLES = {TEAM_BUILD: POE_TABLE_RVA, NEW_TEAM_BUILD: POE_TABLE_RVA + 0x22F90}
+BUILD_POE_TABLES = {build: POE_TABLE_RVA + delta for build, delta in PROPERTY_RVA_DELTAS.items()}
 
 
 def verified_team_sections(process, profile):

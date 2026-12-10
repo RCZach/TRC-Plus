@@ -39,6 +39,12 @@ COMMUNITY_ROOT_RVA = 161861320
 # Tyrese Maxey / V.J. Edgecombe / Jaylen Brown, matching earlier loads. Read only.
 COMMUNITY_ROOT_RVAS = {
     '6aff76e7:42b86000': 0x9AF14E8,
+    # 6B0F74C0:40DB1000 (2026-12-09): the same offline scan ranked the same three
+    # .data globals first, each moved by +0x1000 (31/22/16 +0xA8 dereferences).
+    # Read-only probe on the running game: 0x9AF24E8 -> count 5,670, table
+    # validated, first records Tyrese Maxey / V.J. Edgecombe / Jaylen Brown.
+    # 0xA47D128 and 0xB323390 did not validate. Writes: see COMMUNITY_WRITE_BUILDS.
+    '6b0f74c0:40db1000': 0x9AF24E8,
 }
 
 
@@ -194,12 +200,35 @@ OBSERVED_BUILD_WRITABLE_FIELDS['6aff76e7:42b86000'] = {
     ('vitals', 'Play Type 3'): (0x1A9, 4, 0, 'bits'),
     ('vitals', 'Play Type 4'): (0x1A9, 4, 4, 'bits'),
     ('vitals', 'Play Initiator'): (0x2D6, 1, 5, 'bits'),
+    # Third capture (2026-12-05, Tyrese Maxey, slot 0): Roster Creator
+    # Position PG -> SF (0 -> 2) and Secondary Position SG -> None (1 -> 5),
+    # both in 0x12D. POSITIONEDITED (0x1B8 bit 16) stayed 0. The only other
+    # changed bytes were the game's own cached overall/offense/defense rating
+    # floats (0x1AC-0x1B7), which it recomputes; Trace never writes them.
+    ('vitals', 'Position'): (0x12D, 3, 0, 'bits'),
+    ('vitals', 'Secondary Position'): (0x12D, 3, 3, 'bits'),
 }
 APPROVED_BUILD_SECTION_LAYOUTS['6aff76e7:42b86000'] = {
     section: APPROVED_BUILD_SECTION_LAYOUTS['6ad2e48c:36532000'][section]
     for section in ('attributes', 'tendencies', 'badges', 'signatures')
 }
-COMMUNITY_WRITE_BUILDS = frozenset({'6aff76e7:42b86000'})
+# 6B0F74C0:40DB1000 (2026-12-09). No Roster Creator capture this time: the user
+# approved enabling the same fields and section layouts as 6AFF76E7 on
+# readback evidence. With the same profile offsets, 1,268 of the latest player
+# values Trace journaled on 6AFF76E7 (Dec 5 and earlier) read back identically
+# on this build, across attributes (183), tendencies (467), badges (406),
+# signatures (43), and the gated Play Types, Play Initiator, Position,
+# Secondary Position and Close Left fields (169 of 180). The remainder are valid
+# values consistent with later edits. Record stride, names and the counted
+# roster table were validated live, and the 128-record name fingerprint still
+# pins roster identity before any write.
+OBSERVED_BUILD_WRITABLE_FIELDS['6b0f74c0:40db1000'] = dict(OBSERVED_BUILD_WRITABLE_FIELDS['6aff76e7:42b86000'])
+APPROVED_BUILD_SECTION_LAYOUTS['6b0f74c0:40db1000'] = dict(APPROVED_BUILD_SECTION_LAYOUTS['6aff76e7:42b86000'])
+COMMUNITY_WRITE_BUILDS = frozenset({'6aff76e7:42b86000', '6b0f74c0:40db1000'})
+# Profile option labels Trace accepts in place of IDs (TRC exports send
+# "PG".."C" and "None"). 6AFF76E7 capture: SG=1 -> None=5, PG=0 -> SF=2; the
+# same enum matched the user's displayed positions on 6AD2E48C.
+PROFILE_LABEL_FIELDS = frozenset({('vitals', 'Position'), ('vitals', 'Secondary Position')})
 
 NAME_STATE_LAYOUTS = {
     'FIRSTNAMEVETTED': (0x110, 1, 31, 'bits'),
@@ -769,6 +798,16 @@ class GameConnection:
                            if label.casefold() == value.strip().casefold()]
                 if len(matches) != 1:
                     raise RosterError(f'{name}: choose a verified hot-zone value (Cold, Neutral, or Hot).')
+                return matches[0]
+            if (category, name) in PROFILE_LABEL_FIELDS:
+                if not field.verified_for(self.identity['build']):
+                    raise RosterError(f'{name}: position choices are not verified for this game build.')
+                options = next((item.get('options') for item in self.profile.document['Vitals']
+                                if item.get('name') == name), None)
+                matches = [code for label, code in (options or {}).items()
+                           if label.casefold() == value.strip().casefold()]
+                if len(matches) != 1:
+                    raise RosterError(f'{name}: choose one of {", ".join(options or {})}.')
                 return matches[0]
             if category == 'signatures':
                 try:
