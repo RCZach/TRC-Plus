@@ -1,6 +1,6 @@
 # TRACE
 
-[Download TRACE 1.2.0](https://github.com/RCZach/TRC-Plus/releases/tag/v1.2.0).
+[Download TRACE 1.3.0](https://github.com/RCZach/TRC-Plus/releases/tag/v1.3.0).
 Beta downloads are manual; the in-app updater checks stable releases only. See
 [publishing updates](docs/updates.md) for the release process.
 
@@ -8,7 +8,7 @@ Beta downloads are manual; the in-app updater checks stable releases only. See
 
 ### Portable Windows release
 
-Extract the entire `TRACE-1.2.0-windows-x64.zip`, then double-click
+Extract the entire `TRACE-1.3.0-windows-x64.zip`, then double-click
 `TRACE.exe`. It opens its own desktop window. Keep its `_internal` folder beside
 the executable. Closing the app window also stops its local backend.
 Python and Cheat Engine are not
@@ -53,6 +53,7 @@ If the requested port is occupied, the launcher opens this editor on a separate 
 - Browse the bundled player field definitions; blank fields are unset, not zero.
 - Vitals follows the game's field order. Existing Advanced definitions are shown there as read-only raw values. College / From offers named choices when a live catalog validates; AVG Percent supports exact-build live editing from 0 to 100. Potential is shown from Attributes, where it remains editable.
 - Body contains Height, Weight, Wingspan, Shoulder Width, Neck Length, and Trunk Length. Build `6AD2E48C:36532000` supports opt-in live editing of all six. Enter Height in whole inches; the four proportion sliders use 0–100. Body writes preserve packed flags and update the dependent wingspan measurement using the verified native calculation. Reload after in-game changes. Unverified models, inconsistent values, and shared Body data remain read-only. Live and bulk edits support journaling, readback verification, rollback, and exact Undo/Redo. Weight keeps its existing player-record mapping; Body values retain Vitals JSON storage. See [Body mapping and transaction details](docs/body-mappings.md).
+- Face shows every player's 56 face-sculpt values, grouped by feature, on build `6B0F74C0:40DB1000` and on later builds that pass the automatic face check. The 35 sliders use the in-game 0–20 scale and support live editing and reviewed Apply. Brow Prominence and the teeth values are shown as raw stored values and stay read-only. Presets and the expression rig are read-only. Face writes use the same journaling, readback verification, rollback, and exact Undo/Redo as Body. Save the roster inside NBA 2K27 to keep the changes.
 - Shoes / Gear follows Body, with the game's ordered shoe, sock, undershirt, shorts, and bagginess controls. Other existing gear definitions remain under Other Gear. Display labels retain their original Gear, Accessories, or Appearance storage and build-specific write restrictions; unverified IDs remain unnamed.
 - On build `6AD2E48C:36532000`, 48 additional numeric controls are verified through the running game’s setter code: accessory frequencies/colors, Preferred Shorts Type, undershirt colors, Shorts Length, Skin Type, and Bagginess. Unknown choice labels remain numeric. These controls require matching native code, field layouts, and value limits before opt-in writes. See [the mapping audit](docs/setter-audit-2k27.md).
 - Accessories follows Shoes / Gear, with Upper Body and Lower Body filters based on the existing profile groups. Field search works within either group; custom fields without a group remain under Other. The shorts controls shown in Shoes / Gear are not duplicated here. Displaying existing definitions does not verify their in-game choice labels or enable writes on an unsupported connection.

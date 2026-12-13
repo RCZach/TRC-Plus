@@ -7,6 +7,28 @@ from .roster import RosterError
 
 
 COLLEGE_BUILD = '6ad2e48c:36532000'
+# 6B0F74C0:40DB1000 (2026-12-13, live read-only, user-requested): the catalog
+# resolved from player references alone (no code or global address) to 649
+# validated 72-byte entries, and each player's College / From label matched
+# the 6AD2E48C load of Nov 22 for 1,412 of 1,423 uniquely named players.
+# Pinned builds; automatic adaptation adds a build only after its labels
+# match the last supported build's (register_college_build).
+COLLEGE_BUILDS = {COLLEGE_BUILD, '6b0f74c0:40db1000'}
+
+
+def register_college_build(build):
+    COLLEGE_BUILDS.add(build.casefold())
+
+
+def college_label(process, record):
+    """Read-only label behind a record's college reference, for evidence only."""
+    pointer = int.from_bytes(record[COLLEGE_POINTER:COLLEGE_POINTER + 8], 'little')
+    if not 0x10000 <= pointer <= 0x7FFFFFFFFFFF - COLLEGE_NAME_SIZE or pointer % 8:
+        return None
+    try:
+        return college_name(process.read(pointer, COLLEGE_NAME_SIZE))
+    except (RosterError, OSError):
+        return None
 COLLEGE_POINTER = 0xB0
 COLLEGE_NAME_SIZE = 48
 COLLEGE_RECORD_SIZE = 72
@@ -30,7 +52,7 @@ def build_college_catalog(process, profile, records, base):
     was independently observed between Arizona and Argentina and across 362
     distinct references. Every included name and source reference must agree.
     """
-    if process.build.casefold() != COLLEGE_BUILD or profile.stride != 0x4F8:
+    if process.build.casefold() not in COLLEGE_BUILDS or profile.stride != 0x4F8:
         return None
     sources = {}
     for identity, row in records.items():
@@ -77,13 +99,14 @@ def build_college_catalog(process, profile, records, base):
 
 
 def validate_college_catalog(process, profile, catalog, base):
-    if (not catalog or process.build.casefold() != COLLEGE_BUILD or profile.stride != 0x4F8 or
+    if (not catalog or process.build.casefold() not in COLLEGE_BUILDS or profile.stride != 0x4F8 or
             (catalog['pid'], catalog['created'], catalog['module_base'], catalog['base']) !=
             (process.pid, process.created, process.module_base, base)):
         return False
     field = profile.fields.get(COLLEGE_FIELD)
     if (not field or not field.writable or (field.offset, field.bits, field.shift, field.kind) !=
-            (COLLEGE_POINTER, 64, 0, 'college_reference') or (field.verified_build or '').casefold() != COLLEGE_BUILD):
+            (COLLEGE_POINTER, 64, 0, 'college_reference') or not field.verified_build or
+            not field.verified_for(process.build)):
         return False
     try:
         raw = process.read(catalog['start'], catalog['size'])
@@ -103,7 +126,7 @@ def validate_college_catalog(process, profile, catalog, base):
 
 
 def read_college(process, profile, record, player_address):
-    if (process.build.casefold() != COLLEGE_BUILD or profile.stride != 0x4F8 or
+    if (process.build.casefold() not in COLLEGE_BUILDS or profile.stride != 0x4F8 or
             len(record) != profile.stride):
         return {}
     pointer_bytes = record[COLLEGE_POINTER:COLLEGE_POINTER + 8]

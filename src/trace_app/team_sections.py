@@ -266,6 +266,178 @@ def coach_value_recognized(build, raw, name):
 BUILD_POE_TABLES = {build: POE_TABLE_RVA + delta for build, delta in PROPERTY_RVA_DELTAS.items()}
 
 
+def property_matches(name, raw):
+    expected = bytes.fromhex(PROPERTY_PROOFS[name][1])
+    if name in COACH_PROPERTY_NAMES or name in COACH_DIAGNOSTIC_PROPERTIES:
+        # Startup resolves uint8_t/uint32_t aliases to canonical u8/u32.
+        return (len(raw) == 24 and raw[:4] == expected[:4] and raw[8:] == expected[8:] and
+                int.from_bytes(raw[4:8], 'little') in
+                ((zlib.crc32(b'uint32_t'), zlib.crc32(b'u32')) if name == 'GrowthPotential' else
+                 (zlib.crc32(b'uint8_t'), zlib.crc32(b'u8'))))
+    return raw == expected
+
+
+# Masked displacement ranges and dispatch-table lea operands of each team code
+# proof, derived offline with capstone from the 6B0F74C0 functions pinned in
+# BUILD_CODE_PROOFS (2026-12-13). Shipped as data, so relocation needs no
+# disassembler: (size, ((start, length), ...), ((start, length, offset, table), ...)).
+TEAM_CODE_SHAPE = {
+    'TEAMDATA::SetLineupPlayerByIndex': (1646, (
+        (24, 4), (33, 4), (57, 4), (69, 4), (83, 1), (96, 4), (111, 4), (127, 4), (142, 4), (158, 4), (173, 4),
+        (189, 1), (194, 4), (227, 4), (239, 4), (267, 4), (274, 4), (281, 4), (288, 4), (296, 4), (303, 1),
+        (322, 1), (336, 1), (350, 1), (365, 4), (380, 4), (389, 4), (402, 4), (409, 4), (416, 4), (429, 4),
+        (438, 4), (448, 1), (477, 4), (486, 1), (492, 4), (528, 4), (533, 4), (561, 1), (563, 4), (591, 1),
+        (593, 1), (616, 1), (618, 1), (638, 1), (640, 1), (655, 1), (666, 4), (671, 4), (694, 4), (712, 4),
+        (719, 4), (733, 4), (751, 4), (770, 1), (787, 1), (789, 4), (828, 1), (839, 4), (848, 1), (853, 1),
+        (873, 1), (892, 1), (894, 1), (908, 1), (920, 1), (929, 1), (933, 1), (939, 1), (949, 4), (986, 1),
+        (996, 4), (1005, 1), (1010, 1), (1030, 1), (1050, 1), (1052, 1), (1066, 1), (1078, 1), (1087, 1),
+        (1091, 1), (1108, 1), (1121, 4), (1133, 4), (1158, 4), (1191, 4), (1203, 4), (1231, 4), (1238, 4),
+        (1245, 4), (1252, 4), (1260, 4), (1268, 4), (1273, 4), (1281, 4), (1314, 4), (1326, 4), (1354, 4),
+        (1361, 4), (1368, 4), (1375, 4), (1383, 4), (1391, 4), (1396, 4), (1404, 4), (1437, 4), (1449, 4),
+        (1477, 4), (1484, 4), (1491, 4), (1498, 4), (1506, 4), (1514, 4), (1519, 4), (1527, 4), (1560, 4),
+        (1572, 4), (1600, 4), (1607, 4), (1614, 4), (1621, 4), (1629, 4), (1637, 4), (1642, 4),
+    ), ()),
+    'TEAMDATA::SetStaff_Internal': (905, (
+        (52, 4), (85, 4), (94, 4), (101, 4), (109, 4), (117, 4), (130, 4), (145, 4), (176, 4), (196, 4),
+        (217, 4), (235, 4), (268, 4), (288, 4), (308, 4), (323, 4), (342, 4), (364, 4), (375, 4), (445, 4),
+        (457, 4), (485, 4), (492, 4), (499, 4), (506, 4), (511, 4), (519, 4), (525, 4), (532, 4), (547, 4),
+        (559, 4), (566, 4), (581, 4), (587, 4), (594, 4), (609, 4), (628, 4), (678, 4), (697, 4), (739, 1),
+        (747, 4), (756, 1), (760, 4), (801, 4), (813, 4), (825, 4), (853, 4), (860, 4), (872, 4), (884, 4),
+    ), ()),
+    'STAFFDATA::SetCoachAttribute': (584, (
+        (19, 4), (34, 1), (38, 4), (50, 4), (63, 4), (80, 4), (92, 4), (120, 4), (127, 4), (134, 4), (142, 4),
+        (150, 4), (157, 1), (164, 4), (173, 4), (196, 1), (200, 4), (212, 4), (225, 4), (242, 4), (254, 4),
+        (282, 4), (289, 4), (296, 4), (304, 4), (311, 1), (319, 4), (340, 4), (352, 4), (364, 4), (376, 4),
+        (388, 4), (400, 4), (412, 4), (424, 4), (436, 4), (448, 1), (457, 1), (466, 1), (475, 1), (484, 1),
+        (493, 1), (502, 1), (511, 1), (520, 1), (529, 1), (538, 1), (547, 1), (556, 1), (565, 1),
+    ), ((170, 7, 3, 'STAFFDATA::SetCoachAttribute:0'), (316, 7, 3, 'STAFFDATA::SetCoachAttribute:1'),)),
+    'PLAYERDATA::SetPlayingTime': (211, (
+        (55, 4), (67, 4), (84, 4), (106, 1), (128, 4), (140, 4), (168, 4), (175, 4), (182, 4), (189, 4),
+        (194, 4), (201, 1),
+    ), ()),
+    'STAFFDATA::SetAttribute': (247, (
+        (19, 4), (34, 1), (38, 4), (50, 4), (63, 4), (80, 4), (92, 4), (120, 4), (127, 4), (134, 4), (142, 4),
+        (149, 1), (155, 1), (162, 4), (183, 1), (192, 1), (201, 1), (210, 1), (219, 1), (228, 1),
+    ), ((159, 7, 3, 'STAFFDATA::SetAttribute:0'),)),
+    'STAFFDATA::SetSystemAbilityByIndex': (258, (
+        (8, 1), (14, 4), (127, 4), (140, 4), (152, 4), (165, 4), (182, 4), (194, 4), (222, 4), (229, 4),
+        (236, 4), (244, 4), (251, 1),
+    ), ((11, 7, 3, 'STAFFDATA::SetSystemAbilityByIndex:0'),)),
+}
+# Builds whose team code is masked-equivalent to the shape above: 6B0F74C0,
+# plus new builds whose functions relocated against it at runtime.
+TEAM_SHAPE_BUILDS = {BUILD_6B0F74C0}
+PINNED_TEAM_BUILDS = frozenset({TEAM_BUILD, NEW_TEAM_BUILD, BUILD_6B0F74C0})
+
+
+def team_code_patterns(process):
+    """The running build's own team proof code and normalized dispatch tables.
+
+    Every function is checked against its pinned digest first. Dispatch entries
+    are stored as offsets from their function, the form a relocated build must
+    reproduce exactly. Returns None unless this build has the full shipped shape.
+    """
+    build = process.build.casefold()
+    code, dispatch = BUILD_CODE_PROOFS.get(build), BUILD_DISPATCH_PROOFS.get(build)
+    if (build not in TEAM_SHAPE_BUILDS or not code or not dispatch or set(code) != set(TEAM_CODE_SHAPE) or
+            set(dispatch) != set(DISPATCH_PROOFS) or build not in COACH_CHOICES or build not in PROPERTY_RVA_DELTAS):
+        return None
+    functions, tables = {}, {}
+    for name, (rva, size, digest) in code.items():
+        raw = process.read(process.module_base + rva, size)
+        if size != TEAM_CODE_SHAPE[name][0] or hashlib.sha256(raw).hexdigest() != digest:
+            return None
+        functions[name] = raw.hex()
+    for key, (rva, size, digest) in dispatch.items():
+        raw = process.read(process.module_base + rva, size)
+        if size % 4 or hashlib.sha256(raw).hexdigest() != digest:
+            return None
+        function = code[key.rsplit(':', 1)[0]][0]
+        tables[key] = [rva + entry - function for entry in struct.unpack(f'<{size // 4}i', raw)]
+    return {'code': functions, 'dispatch': tables, 'choices': COACH_CHOICES[build]}
+
+
+def relocate_team_proofs(text_rva, text, data_sections, patterns, read):
+    """Relocate the team proofs on a new build. Read only; fails closed.
+
+    text is the module's .text bytes at text_rva; data_sections is a list of
+    (rva, bytes) for the other sections; read(rva, size) reads module bytes.
+    Each function needs exactly one masked match, each dispatch table exactly
+    one lea and identical function-relative entries, and every property
+    descriptor plus the emphasis label table one uniform shift.
+    """
+    from .build_support import masked_find
+    if not patterns or set(patterns.get('code', {})) != set(TEAM_CODE_SHAPE):
+        return None
+    code, table_rvas = {}, {}
+    for name, (size, masked, operands) in TEAM_CODE_SHAPE.items():
+        old = bytes.fromhex(patterns['code'][name])
+        if len(old) != size:
+            return None
+        hits = masked_find(text, old, masked)
+        if len(hits) != 1:
+            return None
+        raw = text[hits[0]:hits[0] + size]
+        rva = text_rva + hits[0]
+        code[name] = (rva, size, hashlib.sha256(raw).hexdigest())
+        for start, length, offset, key in operands:
+            if key in table_rvas:
+                return None
+            table_rvas[key] = (rva + start + length + struct.unpack_from('<i', raw, start + offset)[0], rva)
+    reference_tables = patterns.get('dispatch') or {}
+    if set(table_rvas) != set(DISPATCH_PROOFS) or set(reference_tables) != set(DISPATCH_PROOFS):
+        return None
+    dispatch = {}
+    for key, (table, function) in table_rvas.items():
+        size = 4 * len(reference_tables[key])
+        raw = read(table, size)
+        if len(raw) != size or [table + entry - function for entry in struct.unpack(f'<{size // 4}i', raw)] != \
+                reference_tables[key]:
+            return None
+        dispatch[key] = (table, size, hashlib.sha256(raw).hexdigest())
+    anchor_rva, anchor = PROPERTY_PROOFS['FirstName'][0], bytes.fromhex(PROPERTY_PROOFS['FirstName'][1])
+    deltas = set()
+    for rva, blob in data_sections:
+        position = blob.find(anchor)
+        while position >= 0:
+            delta = rva + position - anchor_rva
+            if all(property_matches(name, read(proof_rva + delta, len(encoded) // 2))
+                   for name, (proof_rva, encoded) in PROPERTY_PROOFS.items()):
+                deltas.add(delta)
+            position = blob.find(anchor, position + 1)
+    if len(deltas) != 1:
+        return None
+    delta = deltas.pop()
+    if hashlib.sha256(read(POE_TABLE_RVA + delta, 12 * len(POE_LABELS))).hexdigest() != POE_TABLE_HASH:
+        return None
+    choices = patterns.get('choices') or {}
+    if set(choices) != set(COACH_CHOICE_FIELDS):
+        return None
+    return {'code': code, 'dispatch': dispatch, 'delta': delta, 'choices': choices}
+
+
+def register_team_proofs(build, proofs):
+    """Pin a new build's relocated team proofs for this session."""
+    build = build.casefold()
+    if build in PINNED_TEAM_BUILDS:
+        return
+    BUILD_CODE_PROOFS[build] = {name: tuple(value) for name, value in proofs['code'].items()}
+    BUILD_DISPATCH_PROOFS[build] = {key: tuple(value) for key, value in proofs['dispatch'].items()}
+    PROPERTY_RVA_DELTAS[build] = proofs['delta']
+    BUILD_POE_TABLES[build] = POE_TABLE_RVA + proofs['delta']
+    COACH_CHOICES[build] = {name: dict(options) for name, options in proofs['choices'].items()}
+    TEAM_SHAPE_BUILDS.add(build)
+
+
+def unregister_team_proofs(build):
+    build = build.casefold()
+    if build in PINNED_TEAM_BUILDS:
+        return
+    for table in (BUILD_CODE_PROOFS, BUILD_DISPATCH_PROOFS, PROPERTY_RVA_DELTAS, BUILD_POE_TABLES, COACH_CHOICES):
+        table.pop(build, None)
+    TEAM_SHAPE_BUILDS.discard(build)
+
+
 def verified_team_sections(process, profile):
     build = process.build.casefold()
     if build not in BUILD_CODE_PROOFS or profile.stride != 0x4F8:
@@ -287,14 +459,7 @@ def verified_team_sections(process, profile):
         expected = bytes.fromhex(encoded)
         try:
             raw = process.read(process.module_base + rva + delta, len(expected))
-            if name in COACH_PROPERTY_NAMES or name in COACH_DIAGNOSTIC_PROPERTIES:
-                # Startup resolves uint8_t/uint32_t aliases to canonical u8/u32.
-                property_ok[name] = (len(raw) == 24 and raw[:4] == expected[:4] and raw[8:] == expected[8:] and
-                                     int.from_bytes(raw[4:8], 'little') in
-                                     ((zlib.crc32(b'uint32_t'), zlib.crc32(b'u32')) if name == 'GrowthPotential' else
-                                      (zlib.crc32(b'uint8_t'), zlib.crc32(b'u8'))))
-            else:
-                property_ok[name] = raw == expected
+            property_ok[name] = property_matches(name, raw)
         except (RosterError, OSError):
             property_ok[name] = False
     dispatch_proofs = BUILD_DISPATCH_PROOFS.get(build)

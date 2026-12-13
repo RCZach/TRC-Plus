@@ -44,6 +44,28 @@ releases.
   fail closed when identity, mappings, or field values are uncertain.
 - Never guess memory addresses, enum IDs, player identity matches, or game
   behavior. Keep unverified fields read-only until evidence supports a mapping.
+- New game builds adapt automatically (user decision, 2026-12-13):
+  `src/trace_app/build_support.py` finds the roster root and opens player
+  record fields whose live values match the last supported build's saved
+  reference far above chance. That evidence replaces a per-build approval. Do
+  not weaken its thresholds, uniqueness checks, or roster identity pin, and do
+  not hand-enable a field on a new build without equivalent recorded evidence.
+  College / From and Body adapt the same way, with stricter checks: matching
+  labels, and for Body relocated code proofs, identical constants, a valid
+  model and reproduced wingspans. Faces adapt too: all 56 descriptors found by
+  name CRC with their expected byte, width and bit shift, one record offset
+  whose pointers form a valid face array, and face bytes that agree with the
+  reference with no field failing. Face sliders are released to all users
+  (user decision, 2026-12-13, on save-and-reload evidence for the whole face
+  entry); raw-byte face fields stay research-only. The team list, team
+  sections (rotation, staff, coaching) and the animation catalog adapt too:
+  overall ratings that pass the player test and 90% of reference teams found
+  by name; every team code proof relocated uniquely, dispatch tables with
+  identical function-relative entries, all property descriptors at one shift,
+  and coach values that match for at least 20 teams; and an animation
+  catalog re-extracted from the running build's executable that is identical
+  to the shipped one. A failed check stays manual
+  (`docs/new-build-procedure.md`).
 - Preserve unrelated bytes and packed bits when changing a field. Keep
   validation, journaling, readback verification, rollback, and undo/redo
   guarantees intact when modifying write paths.
@@ -62,8 +84,15 @@ releases.
   Agents must not disable or work around anti-cheat themselves.
 - Live research never relaxes write safety. Every game write still needs the
   user's explicit approval and the reviewed, build-validated, journaled,
-  read-back, and rollback-capable path. Never write a candidate value just to
-  test a mapping.
+  read-back, and rollback-capable path.
+- Research test writes are allowed on the user's own machine, in offline mode,
+  to check a candidate mapping. Each one needs the user's approval for that
+  specific write, naming the player, the field, and the value. It goes through
+  the journaled path: read back, then roll back unless the user says to keep it.
+  Record the result and the build in the docs. A test write proves only that
+  the game shows the value. Before a field ships as writable in a release, it
+  still needs evidence that the game keeps the value after a save and reload.
+  Never enable a field for release users from a test write alone.
 - Do not commit personal rosters, connection settings, recovery logs, or
   machine-specific data. Follow `.gitignore` and packaging exclusions.
 

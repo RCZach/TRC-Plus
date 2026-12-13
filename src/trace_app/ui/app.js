@@ -25,14 +25,15 @@ async function api(path, document){
  if(response.status===404)throw Error('An older editor is still running. Close its terminal and relaunch TRACE, then use the newly opened page.');
  if(!response.ok)throw Error(result.error||'Request failed.');return result;
 }
-const categories = {vitals:'Vitals',body:'Body',gear:'Shoes / Gear',accessories:'Accessories',attributes:'Attributes',tendencies:'Tendencies',hotzones:'Hot Zones',signatures:'Signature',contract:'Contract',badges:'Badges',advanced:'Advanced',metadata:'Metadata',appearance:'Appearance',identity:'Details'};
-const profileKeys = {attributes:'Attributes',tendencies:'Tendencies',badges:'Badges',vitals:'Vitals',signatures:'Signatures',gear:'Gear',accessories:'Accessories',appearance:'Appearance',hotzones:'Hotzones',advanced:'Advanced Fields'};
+const categories = {vitals:'Vitals',body:'Body',gear:'Shoes / Gear',accessories:'Accessories',attributes:'Attributes',tendencies:'Tendencies',hotzones:'Hot Zones',signatures:'Signature',contract:'Contract',badges:'Badges',advanced:'Advanced',metadata:'Metadata',appearance:'Appearance',face:'Face',identity:'Details'};
+const profileKeys = {attributes:'Attributes',tendencies:'Tendencies',badges:'Badges',vitals:'Vitals',signatures:'Signatures',gear:'Gear',accessories:'Accessories',appearance:'Appearance',face:'Face',hotzones:'Hotzones',advanced:'Advanced Fields'};
 const fieldGroups = {
  attributes:['Inside Scoring','Outside Scoring','Playmaking','Athleticism','Defense','Durability','Miscellaneous'],
  tendencies:['Jump Shooting','Layups and Dunks','Drive Setup','Driving','Passing','Post Game','Freelance','Defense'],
  badges:['Finishing','Shooting','Playmaking','Defense','Physicals','Rebounding','Personality'],
  gear:['Shoes / Gear','Other Gear'],
- accessories:['Upper Body','Lower Body']
+ accessories:['Upper Body','Lower Body'],
+ face:['Head','Ears','Brows','Eyes','Nose','Cheeks','Mouth','Chin','Teeth','Expression']
 };
 function arrangeVitals(fields){
  const order=[
@@ -78,6 +79,16 @@ function bodyFields(){
    readOnlyReason:definition?.linkedBody?'Body editing requires a verified model and a freshly loaded roster.':definition?.readOnlyReason,
    slider:index>=2,minimum:index>=2?0:definition?.minimum,maximum:index>=2?100:definition?.maximum};
  });
+}
+function faceFields(){
+ // Raw stored bytes from the player's +0x70 face entry. Live writes follow the
+ // connection's writable_fields, which list face sliders only for research writes.
+ const faceLoaded=gameLoaded&&current()?.face&&Object.keys(current().face).length>0;
+ return (profile.Face||[]).map(definition=>({...definition,name:definition.name,label:definition.label,sourceCategory:'face',
+  group:definition.ui_group,kind:'bits',bits:definition.bits,writable:definition.writable===true,
+  verifiedBuild:definition.verified_build,minimum:definition.minimum,maximum:definition.maximum,
+  readOnly:definition.readOnly===true||(gameLoaded&&!faceLoaded),
+  readOnlyReason:definition.readOnlyReason||'Load the game roster on a verified face build to read this face.'}));
 }
 function gearFields(fields){
  const order=[
@@ -327,6 +338,7 @@ function renderFields(){
  }
  if(category==='vitals')fields=arrangeVitals(fields);
  if(category==='body')fields=bodyFields();
+ if(category==='face')fields=faceFields();
  if(category==='gear')fields=gearFields(fields);
  if(category==='badges')fields=personalityFields(fields);
  if(category==='accessories')fields=fields.filter(field=>!['Shorts Items','Shorts Items Home Color','Shorts Items Away Color'].includes(field.name));
@@ -529,7 +541,7 @@ $('download-game-preview').onclick=()=>{
 const liveKey=(id,cat,field)=>JSON.stringify([id,cat,field]);
 function cancelLiveTimer(id,cat,field){const key=liveKey(id,cat,field);clearTimeout(liveTimers.get(key));liveTimers.delete(key);}
 function stopLiveLocally(){liveEnabled=false;for(const timer of liveTimers.values())clearTimeout(timer);liveTimers.clear();updateLiveControls();}
-function rememberGameValues(){gameValues=new Map(roster.players.map(player=>[player.player_id,Object.fromEntries(['attributes','tendencies','badges','vitals','signatures','gear','accessories','appearance','hotzones'].map(cat=>[cat,clone(player[cat]||{})]))]));teamGameValues=new Map(roster.teams.map(team=>[team.team_id,clone(team.coaching?.values||{})]));undoCount=0;redoCount=0;}
+function rememberGameValues(){gameValues=new Map(roster.players.map(player=>[player.player_id,Object.fromEntries(['attributes','tendencies','badges','vitals','signatures','gear','accessories','appearance','face','hotzones'].map(cat=>[cat,clone(player[cat]||{})]))]));teamGameValues=new Map(roster.teams.map(team=>[team.team_id,clone(team.coaching?.values||{})]));undoCount=0;redoCount=0;}
 function updateLiveControls(){
  $('trc-sync').disabled=gameBusy||livePending>0||liveTimers.size>0||!gameLoaded||!gameStatus?.connected;
  $('game-load').disabled=gameBusy||livePending>0||!gameStatus?.connected;
@@ -550,7 +562,7 @@ function updateLiveControls(){
 function acceptGameChanges(result){
  for(const change of result.changes||[])if(change.team_id){const values=teamGameValues.get(change.team_id);if(values)values[change.field]=change.value;}
  undoCount=result.undo_count??undoCount;redoCount=result.redo_count??redoCount;let positionChanged=false;
- for(const change of result.changes||[]){if(change.category==='attributes'||change.category==='vitals'&&['Position','Secondary Position','Height','Wingspan','Shoulder Width','Neck Length','Trunk Length'].includes(change.field)){const player=roster.players.find(p=>p.player_id===change.player_id);if(player?.metadata?.overall_source==='game')player.metadata.overall=null;}const values=gameValues.get(change.player_id);if(values){values[change.category]??={};values[change.category][change.field]=change.value;if(change.category==='vitals'&&['Position','Secondary Position'].includes(change.field)&&['6ad2e48c:36532000','6aff76e7:42b86000','6b0f74c0:40db1000'].includes(gameStatus?.build?.toLowerCase())){const player=roster.players.find(p=>p.player_id===change.player_id);if(player){updatePlayerPosition(player,values.vitals);positionChanged=true;}}if(change.category==='vitals'&&['First Name','Last Name'].includes(change.field)){const player=roster.players.find(p=>p.player_id===change.player_id);if(player){player.name=[values.vitals['First Name'],values.vitals['Last Name']].filter(Boolean).join(' ');dirtyRecords.add(`players:${player.player_id}`);if(selected===player.player_id)$('record-header').querySelector('h2').textContent=player.name;}}}}
+ for(const change of result.changes||[]){if(change.category==='attributes'||change.category==='vitals'&&['Position','Secondary Position','Height','Wingspan','Shoulder Width','Neck Length','Trunk Length'].includes(change.field)){const player=roster.players.find(p=>p.player_id===change.player_id);if(player?.metadata?.overall_source==='game')player.metadata.overall=null;}const values=gameValues.get(change.player_id);if(values){values[change.category]??={};values[change.category][change.field]=change.value;if(change.category==='vitals'&&['Position','Secondary Position'].includes(change.field)&&(gameStatus?.writable_fields||[]).some(k=>k[0]==='vitals'&&k[1]===change.field)){const player=roster.players.find(p=>p.player_id===change.player_id);if(player){updatePlayerPosition(player,values.vitals);positionChanged=true;}}if(change.category==='vitals'&&['First Name','Last Name'].includes(change.field)){const player=roster.players.find(p=>p.player_id===change.player_id);if(player){player.name=[values.vitals['First Name'],values.vitals['Last Name']].filter(Boolean).join(' ');dirtyRecords.add(`players:${player.player_id}`);if(selected===player.player_id)$('record-header').querySelector('h2').textContent=player.name;}}}}
  if(positionChanged&&view==='players'){renderList();const player=current(),description=$('record-header').querySelector('p');if(player&&description)description.textContent=`${player.metadata?.position||'No position'}  /  ${playerTeamName(player)}  /  ${player.player_id}`;}
  for(const change of result.changes||[])if(change.category==='vitals'&&change.field==='College / From'){const player=roster.players.find(p=>p.player_id===change.player_id);if(player){player.metadata??={};player.metadata.college_from=change.value;}}
  updateLiveControls();
@@ -641,7 +653,7 @@ $('game-preview').onclick=async()=>{
  if(gameBusy||livePending||liveTimers.size)return;if(document.querySelector('input:invalid')){document.querySelector('input:invalid').reportValidity();return;}
  gameBusy=true;updateGameStatus(gameStatus);const snapshot=JSON.stringify(roster);
  const previewRoster=syncPreviewRoster?clone(syncPreviewRoster):roster;
- if(syncPreviewRoster){const current=new Map(roster.players.map(player=>[player.player_id,player]));for(const player of previewRoster.players){const updated=current.get(player.player_id);if(!updated)continue;for(const category of ['attributes','tendencies','badges','vitals','signatures','advanced','gear','accessories','hotzones','appearance'])for(const field of Object.keys(player[category])){if(Object.hasOwn(updated[category],field))player[category][field]=updated[category][field];else delete player[category][field];}}}
+ if(syncPreviewRoster){const current=new Map(roster.players.map(player=>[player.player_id,player]));for(const player of previewRoster.players){const updated=current.get(player.player_id);if(!updated)continue;for(const category of ['attributes','tendencies','badges','vitals','signatures','advanced','gear','accessories','hotzones','appearance','face'])for(const field of Object.keys(player[category])){if(Object.hasOwn(updated[category],field))player[category][field]=updated[category][field];else delete player[category][field];}}}
  try{setTrcSyncStatus(syncPreviewRoster?'Comparing TRC values with the game…':'Preparing game preview…');const result=await api('/api/game/preview',previewRoster);if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed during preview. Preview again.');gamePlan=result;plannedRoster=snapshot;$('game-summary').textContent=`${result.changes.length.toLocaleString()} supported field changes. ${result.can_apply?'Apply writes these reviewed values to the running game.':'Read only: no verified game writes are available for this build.'}`;
  showGameChanges(result.changes);showGameWarnings([...loadWarnings,...syncWarnings,...result.warnings]);$('download-game-preview').disabled=false;$('apply-game').disabled=!result.can_apply||!result.changes.length;$('game-dialog').showModal();}
  catch(error){toast(`Preview failed: ${error.message}`,true);}finally{setTrcSyncStatus('');gameBusy=false;if(gameStatus)updateGameStatus(gameStatus);}

@@ -22,6 +22,103 @@ MODEL_CODE_HASHES = {
 }
 MODEL_CONSTANTS = {0x5D0E560: '0ad7233c', 0x5D0DAC8: '0000c842',
                    0x5D00440: '0000003f', 0x5D00398: '0000803f', 0x5D00434: 'ffffff7f'}
+# 6B0F74C0:40DB1000 (2026-12-13, user-requested). Located offline in the
+# executable: each 6AD2E48C proof function (bytes from the saved audit, which
+# reproduce the pinned digests) has exactly one match in the new .text with
+# only RIP-relative and branch displacements masked. Following the same
+# RIP-relative operands gives every model constant, byte-identical, and the
+# model global that the wingspan setter loads. That global is also one of only
+# two .data pointers whose target has the 22-bone parent table. Each hash pins
+# the new build's own bytes. Live check: see docs/architecture.md.
+BODY_PROOFS = {
+    BODY_BUILD: (BODY_MODEL_RVA, MODEL_CODE_HASHES, MODEL_CONSTANTS),
+    '6b0f74c0:40db1000': (0xBBC5760, {
+        0x7BE0F0: (0x1B5, '0f2627932e9864e4e3ab34a34fb73471c3df59a85d896f17f68ec62f81a8474e'),
+        0x3D349F0: (0x37E, '765131e0c7156c05b8df0d2e3022471045277de45e59a3d622617bea96b386fd'),
+        0x2E34D50: (0xD3, 'e15918d426f22318dc2b47ce2f98feb6f1de43fc047ffdd09476d9bce61da4ff'),
+    }, {0x5D2C560: '0ad7233c', 0x5D2BAC8: '0000c842', 0x5D1E440: '0000003f',
+        0x5D1E398: '0000803f', 0x5D1E434: 'ffffff7f'}),
+}
+PINNED_BODY_BUILDS = frozenset(BODY_PROOFS)
+# Structure of the three proof functions, in BODY_PROOFS order, derived
+# offline with capstone from the pinned builds: (size, masked byte ranges for
+# RIP-relative and branch displacements, RIP operands that load the model
+# global or a MODEL_CONSTANTS key as (start, instruction size, displacement
+# offset, role)). It holds no game code. With the bytes read from a pinned
+# build's running game, it relocates the proofs on a new build without a
+# disassembler (relocate_body_proofs).
+BODY_CODE_SHAPE = (
+    (437, ((110, 4), (117, 4), (125, 1), (132, 1), (134, 4), (141, 4), (154, 1), (156, 4), (163, 4), (178, 4), (190, 4), (244, 4), (256, 4), (279, 4), (305, 1), (326, 4), (338, 4), (366, 4), (373, 4), (380, 4), (387, 4), (392, 4), (399, 1)),
+     ((106, 8, 4, 97576288), (114, 7, 3, 'model'), (138, 7, 3, 'model'), (160, 7, 3, 'model'), (186, 8, 4, 97573576))),
+    (894, ((85, 4), (105, 1), (111, 4), (132, 1), (145, 1), (147, 1), (180, 1), (193, 1), (202, 4), (207, 1), (212, 4), (244, 1), (256, 1), (258, 1), (293, 4), (313, 1), (319, 4), (356, 1), (373, 1), (378, 1), (403, 1), (409, 1), (411, 4), (432, 1), (448, 1), (453, 1), (461, 4), (484, 1), (503, 1), (505, 4), (515, 4), (533, 4), (549, 1), (566, 4), (576, 1), (630, 1), (647, 1), (655, 1), (661, 4), (688, 4), (772, 4), (777, 1), (814, 4), (849, 1), (855, 1), (865, 4), (886, 1), (893, 1)),
+     ((562, 8, 4, 97518488), (656, 9, 5, 97518644), (684, 8, 4, 97518656), (768, 8, 4, 97518488))),
+    (211, ((57, 4), (69, 4), (86, 4), (106, 1), (128, 4), (140, 4), (168, 4), (175, 4), (182, 4), (189, 4), (194, 4), (201, 1)),
+     ()),
+)
+
+
+def register_body_proofs(build, proofs):
+    """Pin proofs that automatic adaptation relocated and validated for one build."""
+    if build.casefold() not in PINNED_BODY_BUILDS:
+        BODY_PROOFS[build.casefold()] = proofs
+
+
+def unregister_body_proofs(build):
+    if build.casefold() not in PINNED_BODY_BUILDS:
+        BODY_PROOFS.pop(build.casefold(), None)
+
+
+def body_code_patterns(process):
+    """The running pinned build's own proof code, checked against its digests."""
+    proofs = BODY_PROOFS.get(process.build.casefold())
+    if not proofs:
+        return None
+    patterns = []
+    for rva, (size, digest) in proofs[1].items():
+        code = process.read(process.module_base + rva, size)
+        if hashlib.sha256(code).hexdigest() != digest:
+            return None
+        patterns.append(code.hex())
+    return patterns
+
+
+def relocate_body_proofs(text_rva, text, patterns, read_constant):
+    """Find each proof function by a unique masked match; follow its operands.
+
+    read_constant(rva) returns the 4 bytes at a module RVA. Returns proofs in
+    the BODY_PROOFS shape, or None unless every function, constant and the
+    model global relocate uniquely with identical constant bytes.
+    """
+    import re
+    if not patterns or len(patterns) != len(BODY_CODE_SHAPE):
+        return None
+    code_hashes, constants, models = {}, {}, set()
+    for pattern, (size, masked, operands) in zip(patterns, BODY_CODE_SHAPE):
+        old = bytes.fromhex(pattern)
+        if len(old) != size:
+            return None
+        keep = [True] * size
+        for start, length in masked:
+            keep[start:start + length] = [False] * length
+        regex = re.compile(b''.join(re.escape(bytes([b])) if k else b'.' for b, k in zip(old, keep)), re.S)
+        hits = [match.start() for match in regex.finditer(text)]
+        if len(hits) != 1:
+            return None
+        code = text[hits[0]:hits[0] + size]
+        rva = text_rva + hits[0]
+        code_hashes[rva] = (size, hashlib.sha256(code).hexdigest())
+        for start, length, offset, role in operands:
+            target = rva + start + length + struct.unpack_from('<i', code, start + offset)[0]
+            if role == 'model':
+                models.add(target)
+            else:
+                expected = MODEL_CONSTANTS[role]
+                if constants.get(target, expected) != expected or read_constant(target) != bytes.fromhex(expected):
+                    return None
+                constants[target] = expected
+    if len(models) != 1 or sorted(constants.values()) != sorted(MODEL_CONSTANTS.values()):
+        return None
+    return (models.pop(), code_hashes, constants)
 MODEL_PARENTS = (-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20)
 # Independently observed at 50 and in two distinct combined edit captures.
 BODY_SCALES = {
@@ -36,6 +133,7 @@ def body_schema():
     return [{'name': name, 'kind': 'float' if name == 'Height' else 'bits',
              'bits': 15 if name == 'Height' else 32,
              'writable': True, 'readOnly': False, 'verified_build': BODY_BUILD,
+             'also_verified_builds': sorted(build.upper() for build in BODY_PROOFS if build != BODY_BUILD),
              'linkedBody': True,
              **({'units': 'inches', 'minimum': 1, 'maximum': 129} if name == 'Height' else {'minimum': 0, 'maximum': 100})}
             for name in ('Height', *BODY_SCALES)]
@@ -62,7 +160,7 @@ def decode_body(raw):
 
 
 def read_body(process, profile, record, player_address):
-    if (process.build.casefold() != BODY_BUILD or profile.stride != 0x4F8 or
+    if (process.build.casefold() not in BODY_PROOFS or profile.stride != 0x4F8 or
             len(record) != profile.stride):
         return {}
     pointer_bytes = record[BODY_POINTER:BODY_POINTER + 8]
@@ -82,12 +180,23 @@ def read_body(process, profile, record, player_address):
         return {}
 
 
+def body_values(process, record):
+    """Read-only Body readout for evidence; no build or write implication."""
+    pointer = int.from_bytes(record[BODY_POINTER:BODY_POINTER + 8], 'little')
+    if not 0x10000 <= pointer <= 0x7FFFFFFFFFFF - 0x14 or pointer % 4:
+        return {}
+    try:
+        return decode_body(process.read(pointer, 0x14))
+    except (RosterError, OSError):
+        return {}
+
+
 def is_body_field(category, name):
     return category == 'vitals' and name in ('Height', *BODY_SCALES)
 
 
 def snapshot_body(process, profile, record, player_address):
-    if process.build.casefold() != BODY_BUILD or profile.stride != 0x4F8:
+    if process.build.casefold() not in BODY_PROOFS or profile.stride != 0x4F8:
         raise RosterError('Body editing is not mapped for this player layout.')
     pointer = int.from_bytes(record[BODY_POINTER:BODY_POINTER+8], 'little')
     if not 0x10000 <= pointer <= 0x7FFFFFFFFFFF-BODY_SIZE or pointer % 4:
@@ -107,12 +216,13 @@ def f32(value):
 
 def read_body_model(process):
     """Resolve and validate the model used by the native wingspan calculation."""
-    if process.build.casefold() != BODY_BUILD:
+    if process.build.casefold() not in BODY_PROOFS:
         raise RosterError('Body editing is not mapped for this executable build.')
-    for rva, (size, digest) in MODEL_CODE_HASHES.items():
+    model_rva, code_hashes, constants = BODY_PROOFS[process.build.casefold()]
+    for rva, (size, digest) in code_hashes.items():
         if hashlib.sha256(process.read(process.module_base + rva, size)).hexdigest() != digest:
             raise RosterError('Body calculation code does not match the verified build.')
-    for rva, expected in MODEL_CONSTANTS.items():
+    for rva, expected in constants.items():
         if process.read(process.module_base+rva, 4) != bytes.fromhex(expected):
             raise RosterError('Body calculation constants do not match the verified build.')
     reads = []
@@ -122,7 +232,7 @@ def read_body_model(process):
         raw = process.read(address, size)
         reads.append((address, raw))
         return raw
-    global_address = process.module_base + BODY_MODEL_RVA
+    global_address = process.module_base + model_rva
     pointer = struct.unpack('<Q', read(global_address, 8))[0]
     header = read(pointer, 0x60)
     count = struct.unpack_from('<I', header, 0x4C)[0]

@@ -81,3 +81,16 @@ def test_preview_ignores_unchanged_body_readouts_but_reports_edits(tmp_path):
     result = game.preview(document)
     assert not result['changes']
     assert any('Height: no enabled memory mapping' in warning for warning in result['warnings'])
+
+
+def test_body_proofs_pin_each_build_separately():
+    from trace_app.player_body import BODY_PROOFS, MODEL_CODE_HASHES, MODEL_CONSTANTS, body_schema
+    assert set(BODY_PROOFS) == {'6ad2e48c:36532000', '6b0f74c0:40db1000'}
+    for model_rva, code, constants in BODY_PROOFS.values():
+        assert len(code) == len(MODEL_CODE_HASHES) and sorted(constants.values()) == sorted(MODEL_CONSTANTS.values())
+    # Relocated code and globals, never the 6AD2E48C addresses.
+    old, new = BODY_PROOFS['6ad2e48c:36532000'], BODY_PROOFS['6b0f74c0:40db1000']
+    assert old[0] != new[0] and not set(old[1]) & set(new[1]) and not set(old[2]) & set(new[2])
+    assert all(item['also_verified_builds'] == ['6B0F74C0:40DB1000'] for item in body_schema())
+    process = SimpleNamespace(build='6AFF76E7:42B86000', read=lambda *_: pytest.fail('read on an unpinned build'))
+    assert read_body(process, SimpleNamespace(stride=0x4F8), bytes(0x4F8), 0x200000) == {}

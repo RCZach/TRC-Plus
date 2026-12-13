@@ -19,8 +19,9 @@ from .team_sections import (TEAM_BUILD, NEW_TEAM_BUILD, BUILD_6B0F74C0, TEAM_STA
 # dispatch proofs are relocated in team_sections, and the coach values Trace
 # last journaled on 6AFF76E7 read back unchanged for the Raptors (8/8), Bulls
 # (10/10), Lakers, Heat and Spurs (4/4 each), playbook and emphasis included.
-COACHING_BUILDS = frozenset({TEAM_BUILD, NEW_TEAM_BUILD, BUILD_6B0F74C0})
-COUNTED_ROSTER_BUILDS = frozenset({NEW_TEAM_BUILD, BUILD_6B0F74C0})
+# New builds join these at runtime only through team_support's relocated proofs and evidence.
+COACHING_BUILDS = {TEAM_BUILD, NEW_TEAM_BUILD, BUILD_6B0F74C0}
+COUNTED_ROSTER_BUILDS = {NEW_TEAM_BUILD, BUILD_6B0F74C0}
 
 
 def coaching_value(name, value, build=None):

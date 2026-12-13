@@ -41,7 +41,7 @@ class EditorServer(HTTPServer):
 
 def create_server(port: int, data_path: Path, profile_path: Path = DEFAULT_PROFILE,
                   *, game=None, settings_path=DEFAULT_SETTINGS, game_path=None,
-                  game_build=None, enable_game_writes=None) -> HTTPServer:
+                  game_build=None, enable_game_writes=None, face_research_writes=False) -> HTTPServer:
     token = secrets.token_urlsafe(32)
     updates = UpdateManager()
     profile = expand_profile(json.loads(profile_path.read_text(encoding='utf-8'))) if profile_path.exists() else {}
@@ -60,6 +60,9 @@ def create_server(port: int, data_path: Path, profile_path: Path = DEFAULT_PROFI
                                    game_path=connection_settings['game_path'],
                                    audit_path=data_path.parent / 'game_updates.jsonl') if profile else None)
     if game is not None:
+        if face_research_writes:
+            # Research only (AGENTS.md): opens raw-byte face fields; sliders need no flag.
+            game.face_research_writes = True
         roster = game.profile.canonical_document(roster)
 
     class Handler(BaseHTTPRequestHandler):
@@ -224,16 +227,20 @@ def main():
     parser.add_argument('--game-path', help='NBA 2K27 installation folder or executable path')
     parser.add_argument('--game-build', help='Verified executable PE timestamp:SizeOfImage, in hexadecimal')
     parser.add_argument('--enable-game-writes', action='store_true', default=None, help='Allow reviewed writes for the matching game build')
+    parser.add_argument('--face-research-writes', action='store_true',
+                        help='Research only: also allow writes to raw-byte face fields (unverified scale)')
     args = parser.parse_args()
     try:
         server = create_server(args.port, args.data, args.profile, settings_path=args.settings, game_path=args.game_path,
-                               game_build=args.game_build, enable_game_writes=args.enable_game_writes)
+                               game_build=args.game_build, enable_game_writes=args.enable_game_writes,
+                               face_research_writes=args.face_research_writes)
     except OSError as error:
         if error.errno not in (48, 98, 10048) and getattr(error, 'winerror', None) not in (10013, 10048):
             raise
         print(f'Port {args.port} is already in use. Opening this editor on a separate port.', flush=True)
         server = create_server(0, args.data, args.profile, settings_path=args.settings, game_path=args.game_path,
-                               game_build=args.game_build, enable_game_writes=args.enable_game_writes)
+                               game_build=args.game_build, enable_game_writes=args.enable_game_writes,
+                               face_research_writes=args.face_research_writes)
     url = f'http://127.0.0.1:{server.server_port}'
     if not args.no_browser and (args.desktop or (getattr(sys, 'frozen', False) and not args.browser)):
         from .desktop import run_desktop

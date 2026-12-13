@@ -9,3 +9,4 @@ data/
 config/game_connection.json
 tools/
 .test-tmp/
+build_support/

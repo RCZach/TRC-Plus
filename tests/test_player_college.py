@@ -62,3 +62,12 @@ def test_avg_percent_observed_change_preserves_injury_and_adjacent_bits():
             field.encode(row, value)
     assert 'AVG Percent' not in profile.decode(row, 'OTHER:BUILD')['vitals']
     assert 'College / From' not in profile.decode(row, COLLEGE_BUILD)['vitals']
+
+
+def test_college_support_is_pinned_to_exact_builds():
+    from trace_app.player_college import COLLEGE_BUILDS
+    profile = RecordProfile(json.loads(DEFAULT_PROFILE.read_text(encoding='utf-8')))
+    field = profile.fields['vitals', 'College / From']
+    assert COLLEGE_BUILDS == {'6ad2e48c:36532000', '6b0f74c0:40db1000'}
+    assert all(field.verified_for(build) for build in COLLEGE_BUILDS)
+    assert not field.verified_for('6aff76e7:42b86000')

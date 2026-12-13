@@ -30,7 +30,7 @@ PROFILE_PATH = ROOT / 'config' / 'offsets_2k27.json'
 
 
 def connection(document):
-    return GameConnection(document, enable_writes=False, audit_path=Path('NUL'))
+    return GameConnection(document, enable_writes=False, audit_path=Path('NUL'), support_path=None)
 
 
 def probe_candidates(document, candidates):

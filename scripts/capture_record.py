@@ -26,7 +26,7 @@ DOCUMENT = json.loads((ROOT / 'config' / 'offsets_2k27.json').read_text(encoding
 
 
 def connection():
-    return GameConnection(DOCUMENT, enable_writes=False, audit_path=Path('NUL'))
+    return GameConnection(DOCUMENT, enable_writes=False, audit_path=Path('NUL'), support_path=None)
 
 
 def find_player(name):

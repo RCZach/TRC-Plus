@@ -16,7 +16,8 @@ SUMMARY_BUILD = '6ad2e48c:36532000'
 # changes since then; only 2 positions differ), and the team list produced 204
 # validated teams. 1,274 of the 1,546 last field values Trace wrote on 6AFF76E7
 # still read back identically through the same profile offsets.
-SUMMARY_BUILDS = frozenset({SUMMARY_BUILD, '6aff76e7:42b86000', '6b0f74c0:40db1000'})
+# New builds join at runtime only through team_support's evidence check.
+SUMMARY_BUILDS = {SUMMARY_BUILD, '6aff76e7:42b86000', '6b0f74c0:40db1000'}
 # Confirmed against the user's displayed primary and secondary positions.
 POSITIONS = {0: 'PG', 1: 'SG', 2: 'SF', 3: 'PF', 4: 'C', 5: None}
 

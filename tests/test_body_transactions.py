@@ -220,7 +220,8 @@ def test_model_resolution_requires_verified_code_and_stable_supported_geometry(m
     from trace_app import player_body
     base, pointer = 0x100000, 0x600000
     code = b'verified test routine'
-    monkeypatch.setattr(player_body, 'MODEL_CODE_HASHES', {0x1000: (len(code), hashlib.sha256(code).hexdigest())})
+    monkeypatch.setitem(player_body.BODY_PROOFS, player_body.BODY_BUILD, (
+        player_body.BODY_MODEL_RVA, {0x1000: (len(code), hashlib.sha256(code).hexdigest())}, player_body.MODEL_CONSTANTS))
     header = bytearray(0x60)
     for offset, address in ((8, 0x601000), (0x10, 0x602000), (0x28, 0x603000), (0x38, 0x604000)):
         struct.pack_into('<Q', header, offset, address)

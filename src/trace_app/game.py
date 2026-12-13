@@ -15,17 +15,29 @@ from .settings import DEFAULT_GAME_PATH
 from .windows_memory import WindowsMemory
 from .mappings import ValueCatalog
 from . import signature_catalog
+from . import team_support
+from .team_sections import team_code_patterns
 from .paths import default_values_path
 from .player_summary import player_summary, read_teams
 from .player_contract import contract_labels
 from .player_body import (read_body, read_body_model, snapshot_body, encode_body,
-                          decode_body, body_span, is_body_field, BODY_SIZE, BODY_POINTER, BODY_SCALES)
-from .player_college import (read_college, build_college_catalog, validate_college_catalog, COLLEGE_FIELD)
-from .setter_mappings import SETTER_FIELDS, verified_setter_fields
+                          decode_body, body_span, is_body_field, BODY_SIZE, BODY_POINTER, BODY_SCALES,
+                          body_values, body_code_patterns, relocate_body_proofs, register_body_proofs,
+                          unregister_body_proofs)
+from .player_face import (FACE_CATEGORY, FACE_ENTRY, FACE_FIELDS, FACE_LAYOUT, FACE_WRITABLE, SLIDER_FIELDS,
+                          decode_face, encode_face,
+                          face_pointer, face_pointer_offset, face_supported, find_face_descriptors,
+                          find_face_pointer_offset, is_face_field, register_face_build, snapshot_face,
+                          unregister_face_build, valid_entry, validate_face_array)
+from .player_college import (read_college, build_college_catalog, validate_college_catalog, COLLEGE_FIELD,
+                             college_label, register_college_build)
+from .setter_mappings import SETTER_FIELDS, SETTER_BUILD, verified_setter_fields
 from .team_sections import populate_team_sections
 from .team_identity import populate_team_labels
 from .team_sections import COACH_FIELDS, COACH_CHOICE_FIELDS, read_coach_value
 from .coaching import enable_coaching, prepare_coaching, validate_coaching_context, coaching_value
+from . import build_support
+from .build_support import BuildSupport
 
 
 # Read-only fallback chain reported by the public NBA 2K27 player editor.
@@ -51,6 +63,9 @@ COMMUNITY_ROOT_RVAS = {
 def community_root_rva(build):
     return COMMUNITY_ROOT_RVAS.get(build.casefold(), COMMUNITY_ROOT_RVA)
 COMMUNITY_ROSTER_POINTER_OFFSET = 168
+# Face fields on a new build: of the 56 bytes compared with the last supported
+# build, none may fail and at least this many must pass field_evidence.
+FACE_MIN_PASSED = 30
 COMMUNITY_PLAYER_COUNT_OFFSET = 16
 COMMUNITY_PLAYER_TABLE_OFFSET = 24
 # Upper bound on player slots read when the game's own count is unknown.
@@ -223,8 +238,92 @@ APPROVED_BUILD_SECTION_LAYOUTS['6aff76e7:42b86000'] = {
 # roster table were validated live, and the 128-record name fingerprint still
 # pins roster identity before any write.
 OBSERVED_BUILD_WRITABLE_FIELDS['6b0f74c0:40db1000'] = dict(OBSERVED_BUILD_WRITABLE_FIELDS['6aff76e7:42b86000'])
+# 6B0F74C0 vitals (2026-12-13, user-requested). Read-only live comparison of
+# the running game with the full 6AD2E48C roster load of Nov 22, 2026, using
+# build_support.field_evidence: 1,423 uniquely named players. Every vital that
+# was writable on 6AD2E48C and has a record-field layout passed with kappa
+# 0.88-1.0 and 69-1,407 matching non-default values, as did the name-state
+# companions (NAME_STATE_BUILDS). Left read-only: Forced Non-Starter and both
+# injury durations (no non-default values to compare), Height/Wingspan/body
+# and College / From (native structures pinned to 6AD2E48C code).
+OBSERVED_BUILD_WRITABLE_FIELDS['6b0f74c0:40db1000'].update({
+    key: OBSERVED_BUILD_WRITABLE_FIELDS['6ad2e48c:36532000'][key] for key in (
+        ('vitals', 'Weight'), ('vitals', 'First Name'), ('vitals', 'Last Name'),
+        ('vitals', 'Number'), ('vitals', 'Birth Day'), ('vitals', 'Birth Month'),
+        ('vitals', 'Birth Year'), ('vitals', 'Dominant Hand'), ('vitals', 'Dominant Dunk Hand'),
+        ('vitals', 'FIBA Team'), ('vitals', 'High School'), ('vitals', 'Birthplace'),
+        ('vitals', 'Years Pro'), ('vitals', 'Min Potential'), ('vitals', 'Max Potential'),
+        ('vitals', 'Bust Percent'), ('vitals', 'AVG Percent'), ('vitals', 'Boom Percent'),
+        ('vitals', 'Play for Winner'), ('vitals', 'Financial Security'), ('vitals', 'Loyalty'),
+        ('vitals', 'Peak Age'), ('vitals', 'Peak End Age'))})
+OBSERVED_BUILD_WRITABLE_FIELDS['6b0f74c0:40db1000'][('vitals', 'Skin Type')] = (476, 3, 0, 'bits')
+# 6B0F74C0 record fields that 6AD2E48C enabled through hot-zone captures and
+# named-setter code proofs (2026-12-13, user-requested). The same read-only
+# comparison with the Nov 22 6AD2E48C load passed each of these (kappa
+# 0.94-1.0, 95-1,095 matching non-default values, 1,423 players); no field
+# failed. They are plain packed record fields, so record evidence stands in
+# for the setter proofs on this build; value limits still come from the
+# profile. Left read-only: 13 frequency fields and Headband, Headband Logo
+# Position, Shirts Item Frequency and Jersey Bagginess (too little variation).
+OBSERVED_BUILD_WRITABLE_FIELDS['6b0f74c0:40db1000'].update({
+    ('accessories', 'Left Ankle Item Away Color'): (0x1A4, 3, 18, 'bits'),
+    ('accessories', 'Left Ankle Item Home Color'): (0x1A4, 3, 15, 'bits'),
+    ('accessories', 'Left Arm Item Away Color'): (0x194, 3, 14, 'bits'),
+    ('accessories', 'Left Arm Item Home Color'): (0x194, 3, 11, 'bits'),
+    ('accessories', 'Left Elbow Item Away Color'): (0x198, 3, 3, 'bits'),
+    ('accessories', 'Left Elbow Item Home Color'): (0x198, 3, 0, 'bits'),
+    ('accessories', 'Left Fingers Item Away Color'): (0x1A0, 3, 3, 'bits'),
+    ('accessories', 'Left Fingers Item Home Color'): (0x1A0, 3, 0, 'bits'),
+    ('accessories', 'Left Knee Item Away Color'): (0x1A4, 3, 3, 'bits'),
+    ('accessories', 'Left Knee Item Home Color'): (0x1A4, 3, 0, 'bits'),
+    ('accessories', 'Left Leg Item Away Color'): (0x1A0, 3, 19, 'bits'),
+    ('accessories', 'Left Leg Item Home Color'): (0x1A0, 3, 16, 'bits'),
+    ('accessories', 'Left Wrist Frequency'): (0x3D8, 3, 9, 'bits'),
+    ('accessories', 'Left Wrist Item Away Color'): (0x198, 5, 22, 'bits'),
+    ('accessories', 'Left Wrist Item Home Color'): (0x198, 5, 17, 'bits'),
+    ('accessories', 'Right Ankle Item Away Color'): (0x1A4, 3, 27, 'bits'),
+    ('accessories', 'Right Ankle Item Home Color'): (0x1A4, 3, 24, 'bits'),
+    ('accessories', 'Right Arm Item Away Color'): (0x194, 3, 25, 'bits'),
+    ('accessories', 'Right Arm Item Home Color'): (0x194, 3, 22, 'bits'),
+    ('accessories', 'Right Elbow Item Away Color'): (0x19C, 3, 0, 'bits'),
+    ('accessories', 'Right Elbow Item Home Color'): (0x198, 3, 10, 'bits'),
+    ('accessories', 'Right Fingers Item Away Color'): (0x1A0, 3, 9, 'bits'),
+    ('accessories', 'Right Fingers Item Home Color'): (0x1A0, 3, 6, 'bits'),
+    ('accessories', 'Right Knee Frequency'): (0x3DC, 3, 11, 'bits'),
+    ('accessories', 'Right Knee Item Away Color'): (0x1A4, 3, 9, 'bits'),
+    ('accessories', 'Right Knee Item Home Color'): (0x1A4, 3, 6, 'bits'),
+    ('accessories', 'Right Leg Item Away Color'): (0x1A0, 3, 29, 'bits'),
+    ('accessories', 'Right Leg Item Home Color'): (0x1A0, 3, 26, 'bits'),
+    ('accessories', 'Right Wrist Frequency'): (0x3D8, 3, 12, 'bits'),
+    ('accessories', 'Right Wrist Item Away Color'): (0x19C, 5, 3, 'bits'),
+    ('accessories', 'Right Wrist Item Home Color'): (0x198, 5, 27, 'bits'),
+    ('accessories', 'Shorts Items Away Color'): (0x194, 3, 3, 'bits'),
+    ('accessories', 'Shorts Items Home Color'): (0x194, 3, 0, 'bits'),
+    ('gear', 'Preferred Shorts Type'): (0x3D0, 3, 8, 'bits'),
+    ('gear', 'Shirts Items Away Color'): (0x370, 3, 11, 'bits'),
+    ('gear', 'Shirts Items Home Color'): (0x3D0, 3, 24, 'bits'),
+    ('gear', 'Shoe Away Style'): (0x184, 13, 13, 'bits'),
+    ('gear', 'Shoe Home Style'): (0x184, 13, 0, 'bits'),
+    ('gear', 'Shorts Length'): (0x3F4, 4, 9, 'bits'),
+    ('hotzones', 'Close Middle'): (0x1CC, 2, 2, 'bits'),
+    ('hotzones', 'Close Right'): (0x1CF, 2, 4, 'bits'),
+    ('hotzones', 'Mid-Range Center'): (0x1CC, 2, 6, 'bits'),
+    ('hotzones', 'Mid-Range Left'): (0x1DC, 2, 3, 'bits'),
+    ('hotzones', 'Mid-Range Left Center'): (0x1CC, 2, 4, 'bits'),
+    ('hotzones', 'Mid-Range Right'): (0x37E, 2, 7, 'bits'),
+    ('hotzones', 'Mid-Range Right Center'): (0x372, 2, 3, 'bits'),
+    ('hotzones', 'Three Center'): (0x177, 2, 0, 'bits'),
+    ('hotzones', 'Three Left'): (0x1D2, 2, 6, 'bits'),
+    ('hotzones', 'Three Left Center'): (0x1D3, 2, 6, 'bits'),
+    ('hotzones', 'Three Right'): (0x1CF, 2, 0, 'bits'),
+    ('hotzones', 'Three Right Center'): (0x35F, 2, 5, 'bits'),
+    ('hotzones', 'Under Basket'): (0x1CC, 2, 0, 'bits'),
+})
 APPROVED_BUILD_SECTION_LAYOUTS['6b0f74c0:40db1000'] = dict(APPROVED_BUILD_SECTION_LAYOUTS['6aff76e7:42b86000'])
 COMMUNITY_WRITE_BUILDS = frozenset({'6aff76e7:42b86000', '6b0f74c0:40db1000'})
+# Builds whose name-state companion layouts are verified (see NAME_STATE_LAYOUTS).
+NAME_STATE_BUILDS = frozenset({'6ad2e48c:36532000', '6b0f74c0:40db1000'})
+NAME_STATE_KEYS = (('advanced', 'FIRSTNAMEVETTED'), ('advanced', 'LASTNAMEVETTED'), ('advanced', 'FIRSTLASTNAMESID'))
 # Profile option labels Trace accepts in place of IDs (TRC exports send
 # "PG".."C" and "None"). 6AFF76E7 capture: SG=1 -> None=5, PG=0 -> SF=2; the
 # same enum matched the user's displayed positions on 6AD2E48C.
@@ -239,8 +338,18 @@ NAME_STATE_LAYOUTS = {
 
 class GameConnection:
     def __init__(self, profile, memory=None, expected_build=None, enable_writes=False,
-                 audit_path=Path('data/game_updates.jsonl'), game_path=DEFAULT_GAME_PATH, values_path=None):
+                 audit_path=Path('data/game_updates.jsonl'), game_path=DEFAULT_GAME_PATH, values_path=None,
+                 support_path='auto'):
         self.profile = RecordProfile(profile)
+        # Automatic new-build support lives beside the journal in local app data.
+        if support_path == 'auto':
+            # Scripts log to the NUL device; they get no saved build support.
+            support_path = None if Path(audit_path).name.casefold() == 'nul' else Path(audit_path).parent / 'build_support'
+        self.support = BuildSupport(support_path)
+        self.support_messages = []
+        self._native_attempted = set()
+        self._body_code = None
+        self._team_code = None
         self.profile_build = self.profile.base.get('Verified Build', expected_build) or ''
         if not isinstance(self.profile_build, str):
             raise RosterError('The roster profile build fingerprint must be text.')
@@ -254,6 +363,11 @@ class GameConnection:
         self.college_catalog = None
         self.college_labels = {}
         self.body_snapshots = {}
+        self.face_snapshots = {}
+        self.face_values = {}
+        # Face sliders are released (user decision, 2026-12-13). The raw-byte
+        # face fields, whose in-game scale is unverified, stay research-only.
+        self.face_research_writes = False
         self.team_snapshots = {}
         self.team_ownership = None
         self.identity = None
@@ -274,6 +388,8 @@ class GameConnection:
         self.college_catalog = None
         self.college_labels = {}
         self.body_snapshots = {}
+        self.face_snapshots = {}
+        self.face_values = {}
         self.team_snapshots = {}
         self.team_ownership = None
         self.live_enabled = False
@@ -402,7 +518,7 @@ class GameConnection:
             return None
         try:
             root = struct.unpack('<Q', process.read(
-                process.module_base + community_root_rva(process.build), 8))[0]
+                process.module_base + self._root_rva(process.build), 8))[0]
             if not 0x10000 <= root <= 0x7FFFFFFFFFFF:
                 return None
             roster = struct.unpack('<Q', process.read(
@@ -418,6 +534,205 @@ class GameConnection:
         if self._validate_roster_table(process, table, count):
             return table, count
         return None
+
+    def _static_build(self, build):
+        build = build.casefold()
+        return (build == self.profile_build.casefold() or build in OBSERVED_PLAYER_POINTERS or
+                build in COMMUNITY_WRITE_BUILDS or build in COMMUNITY_ROOT_RVAS)
+
+    def _automatic_root(self, build):
+        if self._static_build(build):
+            return None
+        rva = (self.support.build(build) or {}).get('roster_root_rva')
+        return rva if isinstance(rva, int) else None
+
+    def _root_rva(self, build):
+        return COMMUNITY_ROOT_RVAS.get(build.casefold()) or self._automatic_root(build) or COMMUNITY_ROOT_RVA
+
+    def _automatic_fields(self, build):
+        """Fields opened by saved evidence on a build without static support."""
+        if self._automatic_root(build) is None:
+            return set()
+        keys = self.support.writable(build, self.profile)
+        if not self.support.companions_passed(build, self.profile, NAME_STATE_KEYS):
+            # Renames also update the name-state companions; never without them.
+            keys -= {('vitals', 'First Name'), ('vitals', 'Last Name')}
+        for key in keys:
+            field = self.profile.fields[key]
+            if not field.verified_for(build):
+                # Saved evidence verifies this exact layout on this build only.
+                self.profile.fields[key] = replace(field, also_verified_builds=field.also_verified_builds + (build,))
+        return keys
+
+    def _native_passed(self, build, key):
+        return bool((((self.support.build(build) or {}).get('native') or {}).get(key) or {}).get('passed'))
+
+    def _register_native(self, build):
+        """Re-pin College and Body from saved, validated native evidence."""
+        native = (self.support.build(build) or {}).get('native') or {}
+        field = self.profile.fields.get(COLLEGE_FIELD)
+        if ((native.get('college') or {}).get('passed') and field and
+                field.kind == 'college_reference' and field.verified_build):
+            register_college_build(build)
+            if not field.verified_for(build):
+                self.profile.fields[COLLEGE_FIELD] = replace(
+                    field, also_verified_builds=field.also_verified_builds + (build,))
+        team_support.register_saved(build, native)
+        if (native.get('animations') or {}).get('passed'):
+            signature_catalog.register_build(build)
+        face = native.get('face') or {}
+        if face.get('passed'):
+            try:
+                register_face_build(build, face.get('pointer_offset'))
+            except RosterError:
+                pass
+        body = native.get('body') or {}
+        if body.get('passed') and isinstance(body.get('proofs'), dict):
+            proofs = body['proofs']
+            try:
+                register_body_proofs(build, (int(proofs['model_rva']),
+                                             {int(rva): (int(size), digest) for rva, (size, digest) in proofs['code'].items()},
+                                             {int(rva): value for rva, value in proofs['constants'].items()}))
+            except (KeyError, TypeError, ValueError):
+                pass
+
+    def _adapt_native(self, process, status, reference, names_records):
+        """College and Body on a new build: read-only evidence, saved per build."""
+        native = reference.get('native') or {}
+        players = build_support.unique_names(names_records)
+        names = reference['names']
+        present = [index for index, name in enumerate(names) if name in players]
+        result = {}
+        cache = {}
+
+        def sections():
+            # Module sections the code and descriptor searches need, read once.
+            if not cache:
+                for section, (rva, size) in build_support.module_sections(process).items():
+                    if section in ('.text', '.rdata', '.data'):
+                        cache[section] = (rva, b''.join(
+                            process.read(process.module_base + rva + start, min(0x400000, size - start))
+                            for start in range(0, size, 0x400000)))
+            return cache
+
+        try:
+            result['animations'] = signature_catalog.catalog_evidence(process.path, process.build, self.profile)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+            result['animations'] = {'passed': False, 'error': type(error).__name__}
+        if result['animations']['passed']:
+            signature_catalog.register_build(process.build)
+        if native.get('teams'):
+            stride = self.profile.stride
+            first = number(self.profile.base['Offset First Name'])
+            last = number(self.profile.base['Offset Last Name'])
+            table, team_players, team_records = process.read(
+                status['base'], min(status['array_count'], MAX_ROSTER_SLOTS) * stride), [], {}
+            for index in range(len(table) // stride):
+                record = table[index * stride:(index + 1) * stride]
+                if not any(record[last:last + 2]):
+                    continue
+                identity = f'game-{index}'
+                team_players.append({'player_id': identity, 'name': ' '.join(record_names(record, first, last) or ()),
+                                     'metadata': {'game_index': index}})
+                team_records[identity] = record
+            try:
+                result.update(team_support.adapt_teams(process, self.profile, status['base'], team_players,
+                                                       team_records, reference, sections))
+            except (RosterError, OSError, struct.error):
+                team_support.unregister_team(process.build)
+                team_support.unregister_summary(process.build)
+        labels = native.get('college')
+        if labels:
+            live = [college_label(process, players[names[index]]) for index in present]
+            evidence = build_support.field_evidence([labels[index] for index in present], live)
+            # The catalog itself is rebuilt and validated at every load.
+            result['college'] = {**evidence, 'passed': evidence['verdict'] == 'pass'}
+        faces = native.get('face')
+        if faces:
+            result['face'] = self._adapt_face(process, status, names, present, players, faces)
+        body = native.get('body') or {}
+        patterns = native.get('body_code')
+        if body and patterns:
+            columns = {name: build_support.field_evidence(
+                [body[name][index] for index in present],
+                [body_values(process, players[names[index]]).get(name) for index in present])
+                for name in body}
+            verdicts = [entry['verdict'] for entry in columns.values()]
+            proofs = None
+            if columns.get('Height', {}).get('verdict') == 'pass' and 'fail' not in verdicts:
+                try:
+                    text_rva, text = sections()['.text']
+                    proofs = relocate_body_proofs(text_rva, text, patterns,
+                                                  lambda rva: process.read(process.module_base + rva, 4))
+                except (KeyError, RosterError, OSError, struct.error):
+                    proofs = None
+            editable = 0
+            if proofs:
+                register_body_proofs(process.build, proofs)
+                try:
+                    model = read_body_model(process)
+                    for _, record in names_records:
+                        child = int.from_bytes(record[BODY_POINTER:BODY_POINTER + 8], 'little')
+                        if not 0x10000 <= child <= 0x7FFFFFFFFFFF - BODY_SIZE or child % 4:
+                            continue
+                        try:
+                            raw = process.read(child, BODY_SIZE)
+                            if body_span(raw, model) == (int.from_bytes(raw[2:4], 'little') & 0x7FFF):
+                                editable += 1
+                        except RosterError:
+                            continue
+                except (RosterError, OSError):
+                    proofs = None
+            # The native formula must reproduce stored wingspans for many players.
+            passed = bool(proofs and editable >= build_support.MIN_CONFIRMED)
+            if not passed:
+                unregister_body_proofs(process.build)
+            result['body'] = {'fields': columns, 'reproduced_wingspans': editable, 'passed': passed,
+                              'proofs': {'model_rva': proofs[0],
+                                         'code': {str(rva): list(value) for rva, value in proofs[1].items()},
+                                         'constants': {str(rva): value for rva, value in proofs[2].items()}}
+                              if passed else None}
+        return result
+
+    def _adapt_face(self, process, status, names, present, players, faces):
+        """Face evidence on a new build, read only: descriptors, pointer array, values."""
+        result = {'passed': False}
+        try:
+            descriptors = None
+            for section, (rva, size) in build_support.module_sections(process).items():
+                if section == '.text' or not size:
+                    continue
+                blob = b''.join(process.read(process.module_base + rva + start, min(0x400000, size - start))
+                                for start in range(0, size, 0x400000))
+                descriptors = find_face_descriptors(blob, rva)
+                if descriptors is not None:
+                    break
+            result['descriptors_rva'] = descriptors
+            if descriptors is None:
+                return result
+            records = {name: players[name] for name in players}
+            table_end = status['base'] + min(status['array_count'], MAX_ROSTER_SLOTS) * self.profile.stride
+            offset = find_face_pointer_offset(records, status['base'], table_end, self.profile.stride)
+            result['pointer_offset'] = offset
+            if offset is None:
+                return result
+            live = {}
+            for index in present:
+                raw = process.read(face_pointer(players[names[index]], offset), FACE_ENTRY)
+                live[index] = raw if valid_entry(raw) else None
+        except (KeyError, RosterError, OSError, struct.error):
+            return result
+        columns = {}
+        for name, byte, bits in FACE_FIELDS:
+            reference = [bytes.fromhex(faces[index])[byte] if faces[index] else None for index in present]
+            current = [live[index][byte] if live[index] else None for index in present]
+            columns[name] = build_support.field_evidence(reference, current)
+        verdicts = [entry['verdict'] for entry in columns.values()]
+        result['fields'] = columns
+        # Every byte of one shared record: none may contradict, and most must
+        # independently line up with the last supported build.
+        result['passed'] = 'fail' not in verdicts and verdicts.count('pass') >= FACE_MIN_PASSED
+        return result
 
     def _observed_roster_candidate(self, process, validate_names=True):
         """Accept observed references only with exact build/layout and consensus."""
@@ -441,7 +756,9 @@ class GameConnection:
         return None
 
     def _name_state_fields(self, build):
-        if build.casefold() != '6ad2e48c:36532000':
+        if build.casefold() not in NAME_STATE_BUILDS and not (
+                self._automatic_root(build) is not None and
+                self.support.companions_passed(build, self.profile, NAME_STATE_KEYS)):
             return {}
         fields = {}
         for name, layout in NAME_STATE_LAYOUTS.items():
@@ -489,27 +806,43 @@ class GameConnection:
             if candidate:
                 pointer, array_count = candidate
                 array_source = 'validated community path'
-                if process.build.casefold() in COMMUNITY_WRITE_BUILDS:
+                if process.build.casefold() in COMMUNITY_WRITE_BUILDS or self._automatic_root(process.build) is not None:
                     # Pin the roster contents too: a replacement roster can
-                    # reuse the same table address and player count.
+                    # reuse the same table address and player count. A rename
+                    # transaction masks only its own changed name bytes.
                     sample = process.read(pointer, 128 * self.profile.stride)
-                    roster_identity = hashlib.sha256(b''.join(
+                    name_sample = bytearray(b''.join(
                         sample[index * self.profile.stride:index * self.profile.stride + 88]
-                        for index in range(128))).hexdigest()
+                        for index in range(128)))
+                    for index, offset, size in name_masks:
+                        if not (0 <= index < 128 and 0 <= offset < 88 and 0 < size <= 88-offset):
+                            raise RosterError('Invalid internal name transaction mask.')
+                        start = index * 88 + offset
+                        name_sample[start:start+size] = bytes(size)
+                    roster_identity = hashlib.sha256(name_sample).hexdigest()
         if pointer and not 0x10000 <= pointer <= 0x7FFFFFFFFFFF:
             raise RosterError('Player array pointer is invalid for this build. Check the offset profile.')
         body_model = None
-        if pointer and self.profile.stride == 0x4F8 and array_source in ('profile', 'validated build references'):
+        automatic = array_source == 'validated community path' and self._automatic_root(process.build) is not None
+        if automatic:
+            self._register_native(process.build)
+        if pointer and self.profile.stride == 0x4F8 and (
+                array_source in ('profile', 'validated build references') or automatic or
+                (array_source == 'validated community path' and process.build.casefold() in COMMUNITY_WRITE_BUILDS)):
             try:
-                body_model = read_body_model(process)
+                if not automatic or self._native_passed(process.build, 'body'):
+                    body_model = read_body_model(process)
             except (RosterError, OSError):
                 pass
-        college_valid = validate_college_catalog(process, self.profile, self.college_catalog, pointer)
+        college_valid = bool(validate_college_catalog(process, self.profile, self.college_catalog, pointer) and
+                             (not automatic or self._native_passed(process.build, 'college')))
         verified_fields = None
-        if (array_source == 'validated build references' or
+        if (array_source == 'validated build references' or automatic or
                 (array_source == 'validated community path' and
                  process.build.casefold() in COMMUNITY_WRITE_BUILDS)):
             allowed_fields = set()
+            if automatic:
+                allowed_fields.update(self._automatic_fields(process.build))
             try:
                 name_state_valid = bool(self._name_state_fields(process.build))
             except RosterError:
@@ -531,6 +864,9 @@ class GameConnection:
             if body_model:
                 allowed_fields.update(('vitals', name) for name in ('Height', 'Wingspan', 'Shoulder Width', 'Neck Length', 'Trunk Length'))
             allowed_fields.update(verified_setter_fields(process, self.profile))
+            if face_supported(process.build) and self.profile.stride == 0x4F8:
+                allowed_fields.update((FACE_CATEGORY, name) for name in
+                                      (FACE_WRITABLE if self.face_research_writes else SLIDER_FIELDS))
             if college_valid:
                 allowed_fields.add(COLLEGE_FIELD)
             verified_fields = [list(key) for key in sorted(allowed_fields)]
@@ -546,8 +882,128 @@ class GameConnection:
                 'body_writable': body_model is not None,
                 'body_model_identity': body_model['fingerprint'] if body_model else None,
                 'writable_fields': verified_fields,
+                'build_support': self._support_summary(process.build, automatic) if pointer else None,
                 'writes_enabled': bool(can_write and self.enable_writes and self.expected_build and
                                        process.build.casefold() == self.expected_build.casefold())}
+
+    def _support_summary(self, build, automatic):
+        if not automatic:
+            return {'mode': 'pinned'}
+        saved = self.support.build(build) or {}
+        evidence = saved.get('evidence') or {}
+        return {'mode': 'automatic', 'roster_root_rva': saved.get('roster_root_rva'),
+                'reference_build': evidence.get('reference_build'),
+                'matched_players': evidence.get('matched_players'),
+                'evidence_fields': len(evidence.get('writable', []))}
+
+    def _support_new_build(self, process):
+        """Read-only discovery and field evidence for a build without static support."""
+        build = process.build
+        if self._static_build(build) or self.support.path is None:
+            return
+        if self._automatic_root(build) is None:
+            rva = build_support.discover_roster_root(
+                process, lambda table, count: self._validate_roster_table(process, table, count),
+                near=tuple(COMMUNITY_ROOT_RVAS.values()))
+            if rva is None:
+                self.support_messages.append(f'TRACE could not find a unique validated roster for build {build}.')
+                return
+            self.support.save_build(build, roster_root_rva=rva, root_found=time.time())
+        saved = self.support.build(build) or {}
+        reference_native = (self.support.reference() or {}).get('native') or {}
+        native_keys = ([key for key in ('college', 'body', 'face') if key in reference_native] or ['college', 'body'])
+        native_keys += ['animations'] + (['summary'] if 'teams' in reference_native else []) + (
+            ['team'] if 'team_code' in reference_native else [])
+        native_done = all(((saved.get('native') or {}).get(key) or {}).get('passed') for key in native_keys)
+        if saved.get('evidence') and (native_done or build.casefold() in self._native_attempted):
+            return
+        reference = self.support.reference()
+        if not reference:
+            self.support_messages.append(
+                f'Build {build} loads read only: no saved roster from a supported build to compare against. '
+                'Load a roster once on a supported build to enable automatic adaptation.')
+            return
+        status = self._status(process)
+        if not status['base'] or not status.get('array_count'):
+            return
+        stride = self.profile.stride
+        first, last = number(self.profile.base['Offset First Name']), number(self.profile.base['Offset Last Name'])
+        data = process.read(status['base'], min(status['array_count'], MAX_ROSTER_SLOTS) * stride)
+        names_records = []
+        for index in range(len(data) // stride):
+            record = data[index * stride:(index + 1) * stride]
+            names = record_names(record, first, last)
+            if names:
+                names_records.append((' '.join(names), record))
+        evidence = saved.get('evidence')
+        if not evidence:
+            evidence = build_support.evaluate(self.profile, reference, build, names_records, NAME_STATE_KEYS)
+            if not evidence or not evidence['writable']:
+                self.support_messages.append(f'Build {build} loads read only: no field passed the automatic evidence check.')
+                return
+            self.support.save_build(build, evidence=evidence)
+        opened = len(self._automatic_fields(build))
+        if not opened:
+            self.support_messages.append(f'Build {build} loads read only: no field passed the automatic evidence check.')
+            return
+        native = saved.get('native') or {}
+        if not native_done and reference.get('native') and build.casefold() not in self._native_attempted:
+            # A failed native check retries once per session, keeping what passed.
+            self._native_attempted.add(build.casefold())
+            fresh = self._adapt_native(process, status, reference, names_records)
+            native = {key: native[key] if (native.get(key) or {}).get('passed') else fresh.get(key, native.get(key))
+                      for key in set(native) | set(fresh)}
+            self.support.save_build(build, native=native)
+        if ((native or {}).get('face') or {}).get('passed'):
+            register_face_build(build, native['face']['pointer_offset'])
+        extras = [label for key, label in (('college', 'College / From'), ('body', 'Body'), ('face', 'Face'),
+                                           ('summary', 'the team list'), ('team', 'rotation, staff and coaching'),
+                                           ('animations', 'animation names'))
+                  if ((native or {}).get(key) or {}).get('passed')]
+        self.support_messages.append(
+            f'TRACE adapted to NBA 2K27 build {build} automatically: {opened} fields '
+            f'matched build {evidence["reference_build"]} for {evidence["matched_players"]:,} players'
+            + (f', plus {" and ".join(extras)}.' if extras else '.'))
+
+    def _save_reference(self, status, players, records, teams=()):
+        """Remember this supported build's writable values for future builds."""
+        if not status.get('writable_fields') or self.support.path is None:
+            return
+        keys = {tuple(key) for key in status['writable_fields']}
+        try:
+            if self._name_state_fields(status['build']):
+                keys.update(NAME_STATE_KEYS)
+        except RosterError:
+            pass  # Mismatched companions: future builds cannot open names.
+        names_records = [(player['name'], records[player['player_id']]) for player in players]
+        reference = build_support.make_reference(self.profile, status['build'], names_records, keys)
+        by_name = {player['name']: player for player in players}
+        native = {}
+        if status.get('college_writable'):
+            native['college'] = [by_name[name]['vitals'].get('College / From') for name in reference['names']]
+        if self.face_snapshots and face_supported(status['build']):
+            snapshots = {by_name[name]['player_id']: self.face_snapshots.get(by_name[name]['player_id'])
+                         for name in reference['names'] if name in by_name}
+            native['face'] = [(snapshots.get(by_name[name]['player_id']) or {}).get('data', b'').hex() or None
+                              if name in by_name else None for name in reference['names']]
+        if status.get('body_writable') and self._body_code:
+            native['body'] = {field: [by_name[name]['vitals'].get(field) for name in reference['names']]
+                              for field in ('Height', *BODY_SCALES)}
+            native['body_code'] = self._body_code
+        if teams and status['build'].casefold() in team_support.SUMMARY_BUILDS:
+            native.update(team_support.team_reference(players, teams, reference['names'],
+                                                      getattr(self, '_team_code', None)))
+        if native:
+            reference['native'] = native
+        existing = self.support.reference()
+        if (existing and existing.get('build', '').casefold() != status['build'].casefold() and
+                (not set(existing.get('values', {})) <= set(reference['values']) or
+                 not set(existing.get('native', {})) <= set(native))):
+            return  # Never trade a fuller reference for one from a less-supported build.
+        try:
+            self.support.save_reference(reference)
+        except OSError:
+            pass  # A missing reference only disables automatic adaptation later.
 
     def status(self):
         with self.memory.open() as process:
@@ -619,7 +1075,7 @@ class GameConnection:
                     'read_only': True,
                 }
 
-            root_address = process.module_base + community_root_rva(process.build)
+            root_address = process.module_base + self._root_rva(process.build)
             root = pointer_probe('community_root_pointer', root_address)
             roster = pointer_probe('community_roster_pointer', root + COMMUNITY_ROSTER_POINTER_OFFSET) if root else None
             count = probe('community_player_count', roster + COMMUNITY_PLAYER_COUNT_OFFSET, 4, '<I') if roster else None
@@ -649,8 +1105,14 @@ class GameConnection:
         stride = self.profile.stride
         first = number(self.profile.base['Offset First Name'])
         last = number(self.profile.base['Offset Last Name'])
+        self.support_messages = []
+        self._body_code = None
+        self._team_code = None
         with self.memory.open() as process:
             status = self._status(process)
+            if status['array_source'] in ('unsupported build', 'validated community path'):
+                self._support_new_build(process)
+                status = self._status(process)
             if not status['base']:
                 if status['array_source'] == 'unsupported build':
                     verified = self.profile_build or 'no verified build'
@@ -721,6 +1183,7 @@ class GameConnection:
                     except RosterError:
                         editable = False
                 player['metadata']['body_editable'] = editable
+            face_snapshots = self._read_faces(process, status, players, records, load_warnings)
             if self._status(process) != status:
                 raise RosterError('Game connection changed during loading. Try again.')
             team_ownership = enable_coaching(process, self.profile, status['base'], records, team_snapshots, teams)
@@ -732,6 +1195,11 @@ class GameConnection:
                     pointer = int.from_bytes(records[player['player_id']][0xB0:0xB8], 'little')
                     self.college_labels[pointer] = label
             final_status = self._status(process)
+            self._body_code = body_code_patterns(process) if final_status.get('body_writable') else None
+            try:
+                self._team_code = team_code_patterns(process)
+            except (RosterError, OSError):
+                self._team_code = None
             expected_status = {**status, 'college_writable': final_status['college_writable'],
                                'college_catalog_identity': final_status['college_catalog_identity']}
             if status['writable_fields'] is not None:
@@ -751,9 +1219,34 @@ class GameConnection:
         self.records, self.identity = records, status
         self.body_values = body_values
         self.body_snapshots = body_snapshots
+        self.face_snapshots = face_snapshots
+        self.face_values = {identity: decode_face(snapshot['data']) for identity, snapshot in face_snapshots.items()}
         self.team_snapshots, self.team_ownership = team_snapshots, team_ownership
+        self._save_reference(status, players, records, teams)
         return {'roster': roster, 'status': status, 'field_values': self.field_values(),
-                'warnings': load_warnings}
+                'warnings': self.support_messages + load_warnings}
+
+    def _face_table_end(self, base, identities):
+        return base + (max(int(i.split('-')[1]) for i in identities) + 1) * self.profile.stride
+
+    def _read_faces(self, process, status, players, records, warnings):
+        """Read every player's face entry, or none: the array is validated as a whole."""
+        if not records or not face_supported(status['build']) or self.profile.stride != 0x4F8:
+            return {}
+        snapshots = {}
+        try:
+            offset = face_pointer_offset(status['build'])
+            validate_face_array({i: face_pointer(r, offset) for i, r in records.items()}, status['base'],
+                                self._face_table_end(status['base'], records))
+            for identity, record in records.items():
+                address = status['base'] + int(identity.split('-')[1]) * self.profile.stride
+                snapshots[identity] = snapshot_face(process, self.profile, record, address)
+        except (RosterError, OSError) as error:
+            warnings.append(f'Face values were not loaded: {error}')
+            return {}
+        for player in players:
+            player[FACE_CATEGORY] = decode_face(snapshots[player['player_id']]['data'])
+        return snapshots
 
     def field_values(self):
         if not self.identity:
@@ -873,6 +1366,21 @@ class GameConnection:
             if player.get('vitals', {}).get('College / From') == self.college_labels.get(int.from_bytes(before[0xB0:0xB8], 'little')):
                 player['vitals'].pop('College / From', None)
             after, edits, skipped = self.profile.patch(before, player, self.normalize_value, self.identity['build'])
+            current_face = self.face_values.get(player['player_id'], {})
+            face_requested = {name: value for name, value in (player.get(FACE_CATEGORY) or {}).items()
+                              if value != current_face.get(name)}
+            if face_requested:
+                snapshot = self.face_snapshots.get(player['player_id'])
+                for name, value in face_requested.items():
+                    try:
+                        if not snapshot:
+                            raise RosterError('no validated face entry for this player')
+                        if not self._face_write_allowed(name):
+                            raise RosterError('read only; raw face bytes need research writes')
+                        encode_face(snapshot['data'], {name: value})
+                        edits.append({'category': FACE_CATEGORY, 'field': name, 'old': current_face[name], 'value': value})
+                    except RosterError as error:
+                        skipped.append(f'{name}: {error}; skipped.')
             if body_requested:
                 try:
                     snapshot = self.body_snapshots.get(player['player_id'])
@@ -995,7 +1503,10 @@ class GameConnection:
         if not all(isinstance(value, str) for value in (player_id, category, name)):
             raise RosterError('A player, category, and field are required.')
         body_field = is_body_field(category, name)
+        face_field = is_face_field(category, name)
         field = self.profile.fields.get((category, name))
+        if face_field:
+            return self._edit_face(document, player_id, name)
         if not body_field and (not field or not field.writable):
             raise RosterError('This field is local only; no enabled game mapping.')
         snapshot = self.records.get(player_id)
@@ -1023,15 +1534,44 @@ class GameConnection:
         self.redo_stack = []
         return {'changes': self._public_changes(changes), **self.history_state()}
 
+    def _face_write_allowed(self, name, status=None):
+        status = status or self.identity
+        if not (status and face_supported(status['build']) and
+                name in (FACE_WRITABLE if self.face_research_writes else SLIDER_FIELDS)):
+            return False
+        allowed = status.get('writable_fields')
+        return allowed is None or [FACE_CATEGORY, name] in allowed
+
+    def _edit_face(self, document, player_id, name):
+        if not self._face_write_allowed(name):
+            raise RosterError('This face field is read only for this build; raw face bytes need research writes.')
+        snapshot = self.face_snapshots.get(player_id)
+        if snapshot is None:
+            raise RosterError('Face editing requires a validated loaded face entry. Reload the roster.')
+        old = decode_face(snapshot['data']).get(name)
+        if 'expected' in document and document['expected'] != old:
+            raise RosterError('Another edit changed this field. Reload the game roster.')
+        value = document.get('value')
+        encode_face(snapshot['data'], {name: value})  # validates before any write
+        if value == old:
+            return {'changes': [], **self.history_state()}
+        changes = [{'player_id': player_id, 'category': FACE_CATEGORY, 'field': name, 'old': old, 'value': value}]
+        self._write_changes(changes, 'live')
+        self.undo_stack.append(changes)
+        self.redo_stack = []
+        return {'changes': changes, **self.history_state()}
+
     def undo(self, redo=False):
         stack = self.redo_stack if redo else self.undo_stack
         if not stack:
             raise RosterError('No game edit to redo.' if redo else 'No game edit to undo.')
         original = stack[-1]
-        changes = [{**change, **({'restore_body': change['body_after']} if 'body_after' in change else {})}
+        changes = [{**change, **({'restore_body': change['body_after']} if 'body_after' in change else {}),
+                    **({'restore_face': change['face_after']} if 'face_after' in change else {})}
                    for change in original] if redo else [{**change, 'old': change['value'], 'value': change['old'],
                                           **({'restore_bytes': change['raw_before']} if 'raw_before' in change else {}),
                                           **({'restore_body': change['body_before']} if 'body_before' in change else {}),
+                                          **({'restore_face': change['face_before']} if 'face_before' in change else {}),
                                           **({'restore_name_state': change['name_state_before']} if 'name_state_before' in change else {})}
                                          for change in reversed(original)]
         self._write_changes(changes, 'redo' if redo else 'undo')
@@ -1094,11 +1634,24 @@ class GameConnection:
             if any((c['category'], c['field']) == COLLEGE_FIELD for c in changes) and not status.get('college_writable'):
                 raise RosterError('College / From catalog changed or is not validated; reload the roster.')
             requested_setter_fields = {(c['category'], c['field']) for c in changes} & SETTER_FIELDS.keys()
+            # Other builds allow these record fields only through their own
+            # pinned or automatic evidence (checked above via writable_fields).
+            if status['build'].casefold() != SETTER_BUILD:
+                requested_setter_fields = set()
             if requested_setter_fields and requested_setter_fields - verified_setter_fields(process, self.profile):
                 raise RosterError('Named setter code, field layout, or accepted values changed; reload a supported build.')
             patches, refreshed, edits, refreshed_body, body_guards = [], {}, [], {}, []
+            refreshed_face, face_guards = {}, []
             model = None
             owners = {}
+            if any(is_face_field(c['category'], c['field']) for c in changes if 'player_id' in c):
+                if not all(self._face_write_allowed(c['field'], status) for c in changes
+                           if 'player_id' in c and is_face_field(c['category'], c['field'])):
+                    raise RosterError('This face field is read only for this build; raw face bytes need research writes.')
+                # Re-prove the whole array: every player still owns a distinct entry.
+                validate_face_array({identity: int.from_bytes(process.read(
+                    status['base'] + int(identity.split('-')[1]) * self.profile.stride + face_pointer_offset(status['build']), 8), 'little')
+                    for identity in self.records}, status['base'], self._face_table_end(status['base'], self.records))
             if any(is_body_field(c['category'], c['field']) for c in changes):
                 if not status.get('body_writable'):
                     raise RosterError('The loaded Body model is not verified for editing.')
@@ -1187,8 +1740,42 @@ class GameConnection:
                     patches.append({'player_id': player_id, 'region': 'body', 'address': pointer,
                                     'pointer_offset': BODY_POINTER, 'before': body_before.hex(), 'after': body_after.hex()})
                     refreshed_body[player_id] = {'pointer': pointer, 'data': body_after}
+                face_fields = [c for c in fields if is_face_field(c['category'], c['field'])]
+                if face_fields:
+                    saved = self.face_snapshots.get(player_id)
+                    current = snapshot_face(process, self.profile, before, address)
+                    pointer, face_before = current['pointer'], current['data']
+                    if not saved or current != saved:
+                        raise RosterError('Face values or pointer changed. Reload the game roster.')
+                    old_values = decode_face(face_before)
+                    for change in face_fields:
+                        if old_values.get(change['field']) != change['old']:
+                            raise RosterError('A face value changed. Reload before applying.')
+                    restores = {c['restore_face'] for c in face_fields if 'restore_face' in c}
+                    if restores:
+                        if len(restores) != 1 or any('restore_face' not in c for c in face_fields):
+                            raise RosterError('Invalid internal face recovery data.')
+                        face_after = bytes.fromhex(restores.pop())
+                        allowed_bytes = {FACE_LAYOUT[c['field']][0] for c in face_fields}
+                        if (len(face_after) != FACE_ENTRY or
+                                any(a != b and i not in allowed_bytes
+                                    for i, (a, b) in enumerate(zip(face_before, face_after)))):
+                            raise RosterError('Face recovery would overwrite unrelated data.')
+                    else:
+                        face_after = encode_face(face_before, {c['field']: c['value'] for c in face_fields})
+                    new_values = decode_face(face_after)
+                    for change in face_fields:
+                        if new_values.get(change['field']) != change['value']:
+                            raise RosterError('Face recovery value does not match the requested change.')
+                        change.setdefault('face_before', face_before.hex())
+                        change.setdefault('face_after', face_after.hex())
+                    face_guards.append((address + face_pointer_offset(status['build']), pointer))
+                    append_edits(pointer, face_before, face_after)
+                    patches.append({'player_id': player_id, 'region': 'face', 'address': pointer,
+                                    'pointer_offset': face_pointer_offset(status['build']), 'before': face_before.hex(), 'after': face_after.hex()})
+                    refreshed_face[player_id] = {'pointer': pointer, 'data': face_after}
                 for change in fields:
-                    if is_body_field(change['category'], change['field']):
+                    if is_body_field(change['category'], change['field']) or is_face_field(change['category'], change['field']):
                         continue
                     field = self.profile.fields[change['category'], change['field']]
                     if (change['category'], change['field']) == COLLEGE_FIELD and (change['old'] not in self.college_catalog['names'] or change['value'] not in self.college_catalog['names']):
@@ -1235,7 +1822,7 @@ class GameConnection:
                 patches.append({'player_id': player_id, 'before': before.hex(), 'after': after.hex()})
                 refreshed[player_id] = after
             name_masks = []
-            if status['array_source'] == 'validated build references':
+            if status['array_source'] in ('validated build references', 'validated community path'):
                 for address, old, new in edits:
                     index, offset = divmod(address-status['base'], self.profile.stride)
                     if 0 <= index < 128 and offset < 88:
@@ -1246,6 +1833,8 @@ class GameConnection:
                     validate_coaching_context(process, self.profile, self.team_ownership, coaching_targets)
                 if any(int.from_bytes(process.read(address, 8), 'little') != pointer for address, pointer in body_guards):
                     raise RosterError('Body pointer moved during the transaction.')
+                if any(int.from_bytes(process.read(address, 8), 'little') != pointer for address, pointer in face_guards):
+                    raise RosterError('Face pointer moved during the transaction.')
                 return self._status(process, name_masks) if name_masks else self._status(process)
 
             guard_status = transaction_status() if name_masks else status
@@ -1274,6 +1863,9 @@ class GameConnection:
                 for snapshot in refreshed_body.values():
                     if process.read(snapshot['pointer'], BODY_SIZE) != snapshot['data']:
                         raise RosterError('Body data changed before verification finished.')
+                for snapshot in refreshed_face.values():
+                    if process.read(snapshot['pointer'], FACE_ENTRY) != snapshot['data']:
+                        raise RosterError('Face data changed before verification finished.')
                 if transaction_status() != guard_status:
                     raise RosterError('Game connection changed before verification finished.')
                 final_status = self._status(process) if name_masks else status
@@ -1313,5 +1905,7 @@ class GameConnection:
         self.records.update(refreshed)
         self.body_snapshots.update(refreshed_body)
         self.body_values.update({identity: decode_body(snapshot['data']) for identity, snapshot in refreshed_body.items()})
+        self.face_snapshots.update(refreshed_face)
+        self.face_values.update({identity: decode_face(snapshot['data']) for identity, snapshot in refreshed_face.items()})
         self.identity = final_status
         self.plans = {}

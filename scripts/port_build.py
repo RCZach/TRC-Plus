@@ -20,6 +20,9 @@ Steps:
      rebased to the previous build must reproduce its pinned digests.
   7. Animation catalog: scripts/extract_animation_enums.py output compared
      with config/signature_values_2k27.json.
+  8. Body wingspan model: each 6AD2E48C proof function (local audits
+     data/diagnostics/body-*-functions.json) by the same masked match; its
+     RIP-relative operands give the model constants and model global.
 
 Needs capstone (pip install capstone, or data/diagnostics/analysis_libs).
 """
@@ -41,6 +44,7 @@ sys.path.insert(0, str(ROOT / 'data' / 'diagnostics' / 'analysis_libs'))
 import capstone  # noqa: E402
 from capstone import x86  # noqa: E402
 
+from trace_app import player_body as pb  # noqa: E402
 from trace_app import team_sections as ts  # noqa: E402
 
 AUDITS = ('data/diagnostics/team-setter-code-audit.json', 'data/diagnostics/named-setter-code-audit.json')
@@ -132,6 +136,69 @@ def audit_instructions():
     for path in AUDITS:
         walk(json.loads((ROOT / path).read_text(encoding='utf-8')))
     return instructions
+
+
+def masked_match(image, disassembler, old, rva):
+    """Unique .text match of old code with RIP and branch displacements masked."""
+    text_va, text = image.section('.text')
+    keep, rip_operands = [True] * len(old), []
+    for ins in disassembler.disasm(old, rva):
+        start = ins.address - rva
+        rip = any(op.type == x86.X86_OP_MEM and op.mem.base == x86.X86_REG_RIP for op in ins.operands)
+        branch = ins.group(capstone.CS_GRP_JUMP) or ins.group(capstone.CS_GRP_CALL)
+        if rip and ins.disp_offset:
+            keep[start + ins.disp_offset:start + ins.disp_offset + ins.disp_size] = [False] * ins.disp_size
+            rip_operands.append((start, ins.size, ins.disp_offset, ins.address + ins.size + ins.disp))
+        if branch and ins.imm_offset and any(op.type == x86.X86_OP_IMM for op in ins.operands):
+            keep[start + ins.imm_offset:start + ins.imm_offset + ins.imm_size] = [False] * ins.imm_size
+    pattern = b''.join(re.escape(bytes([b])) if k else b'.' for b, k in zip(old, keep))
+    hits = [m.start() for m in re.finditer(pattern, text, re.S)]
+    return [text_va + hit for hit in hits], rip_operands
+
+
+def body_proofs(image, disassembler):
+    import ast
+    instructions = {}
+
+    def walk(node):
+        if isinstance(node, dict):
+            if isinstance(node.get('rva'), str) and isinstance(node.get('bytes'), str):
+                instructions[int(node['rva'], 16)] = bytes.fromhex(node['bytes'])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+        elif isinstance(node, str) and node.startswith("[{'rva'"):
+            walk(ast.literal_eval(node))
+    for path in ('data/diagnostics/body-compute-functions.json', 'data/diagnostics/body-static-functions.json'):
+        walk(json.loads((ROOT / path).read_text(encoding='utf-8')))
+    code, targets = {}, collections.defaultdict(set)
+    for rva, (size, digest) in pb.MODEL_CODE_HASHES.items():
+        old, cursor = bytearray(), rva
+        while cursor < rva + size and cursor in instructions:
+            old += instructions[cursor]
+            cursor += len(instructions[cursor])
+        old = bytes(old[:size])
+        if hashlib.sha256(old).hexdigest() != digest:
+            return {'error': f'audit bytes for {rva:#x} missing or do not match the 6AD2E48C digest'}
+        hits, operands = masked_match(image, disassembler, old, rva)
+        if len(hits) != 1:
+            return {'error': f'{rva:#x}: {len(hits)} masked matches (need exactly 1)'}
+        new = image.read(hits[0], size)
+        code[hex(hits[0])] = [hex(size), hashlib.sha256(new).hexdigest()]
+        for start, length, offset, target in operands:
+            targets[target].add(hits[0] + start + length + struct.unpack_from('<i', new, start + offset)[0])
+    constants = {}
+    for rva, expected in pb.MODEL_CONSTANTS.items():
+        found = targets.get(rva, set())
+        if len(found) != 1 or image.read(next(iter(found)), 4).hex() != expected:
+            return {'error': f'constant {rva:#x} not uniquely relocated with identical bytes'}
+        constants[hex(next(iter(found)))] = expected
+    model = targets.get(pb.BODY_MODEL_RVA, set())
+    if len(model) != 1:
+        return {'error': 'model global not uniquely relocated'}
+    return {'model_rva': hex(next(iter(model))), 'code': code, 'constants': constants}
 
 
 def code_proofs(image, disassembler):
@@ -251,6 +318,7 @@ def main():
     report['lineup_candidates'] = lineup
     report['dispatch_proofs'] = dispatch_proofs(image, disassembler, previous, code)
     report['animation_catalog'] = animation_catalog(args.executable)
+    report['body_proofs'] = body_proofs(image, disassembler)
     print(json.dumps(report, indent=2))
 
 

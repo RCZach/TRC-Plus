@@ -1698,7 +1698,7 @@
         "None": 65535,
         "USA": 69
       },
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "allow_numeric_ids": true
     },
     {
@@ -1821,7 +1821,7 @@
         "Mexico City": 166,
         "Calgary": 167
       },
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "allow_numeric_ids": true
     },
     {
@@ -1944,7 +1944,7 @@
         "Mexico City": 166,
         "Calgary": 167
       },
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "allow_numeric_ids": true
     },
     {
@@ -1954,7 +1954,8 @@
       "shift": 12,
       "minimum": 1,
       "maximum": 12,
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "name": "Dominant Hand",
@@ -1965,7 +1966,8 @@
         "Left": 0,
         "Right": 1
       },
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "name": "Dominant Dunk Hand",
@@ -1977,7 +1979,8 @@
         "Right": 1,
         "Either": 2
       },
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "name": "Forced Non-Starter",
@@ -1997,7 +2000,8 @@
       "shift": 0,
       "minimum": 25,
       "maximum": 99,
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "name": "Max Potential",
@@ -2006,7 +2010,8 @@
       "shift": 7,
       "minimum": 25,
       "maximum": 99,
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "name": "Bust Percent",
@@ -2015,7 +2020,8 @@
       "shift": 21,
       "minimum": 0,
       "maximum": 100,
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "name": "Boom Percent",
@@ -2024,7 +2030,8 @@
       "shift": 14,
       "minimum": 0,
       "maximum": 100,
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "name": "Play for Winner",
@@ -2033,7 +2040,8 @@
       "shift": 12,
       "minimum": 0,
       "maximum": 100,
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "name": "Financial Security",
@@ -2042,7 +2050,8 @@
       "shift": 19,
       "minimum": 0,
       "maximum": 100,
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "name": "Loyalty",
@@ -2051,14 +2060,16 @@
       "shift": 5,
       "minimum": 0,
       "maximum": 100,
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "name": "Years Pro",
       "offset": "0x3E0",
       "bits": 5,
       "shift": 17,
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "name": "Position",
@@ -2239,7 +2250,8 @@
       "kind": "bits",
       "minimum": 0,
       "maximum": 100,
-      "verified_build": "6AD2E48C:36532000"
+      "verified_build": "6AD2E48C:36532000",
+      "also_verified_builds": ["6B0F74C0:40DB1000"]
     },
     {
       "section": "Vitals",
@@ -2254,7 +2266,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 2,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x34605f0",
@@ -2278,7 +2290,7 @@
       "bits": 64,
       "shift": 0,
       "kind": "college_reference",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "writable": true
     }
   ],
@@ -7567,7 +7579,7 @@
       "bits": 2,
       "shift": 0,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7594,7 +7606,7 @@
       "bits": 2,
       "shift": 2,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7607,7 +7619,7 @@
       "bits": 2,
       "shift": 4,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7620,7 +7632,7 @@
       "bits": 2,
       "shift": 3,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7633,7 +7645,7 @@
       "bits": 2,
       "shift": 4,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7646,7 +7658,7 @@
       "bits": 2,
       "shift": 6,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7659,7 +7671,7 @@
       "bits": 2,
       "shift": 3,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7672,7 +7684,7 @@
       "bits": 2,
       "shift": 7,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7685,7 +7697,7 @@
       "bits": 2,
       "shift": 6,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7698,7 +7710,7 @@
       "bits": 2,
       "shift": 6,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7711,7 +7723,7 @@
       "bits": 2,
       "shift": 0,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7724,7 +7736,7 @@
       "bits": 2,
       "shift": 5,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7737,7 +7749,7 @@
       "bits": 2,
       "shift": 0,
       "kind": "bits",
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "options": {
         "Cold": 0,
         "Neutral": 1,
@@ -7759,7 +7771,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 3,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x3460a30",
@@ -7780,7 +7792,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc46e0",
@@ -7801,7 +7813,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc4630",
@@ -7822,7 +7834,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 10,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x3460af0",
@@ -7876,7 +7888,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 8191,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "named away branch of shared home/away setter; full code matched running exact build",
         "code_rva": "0x2e0d8e0",
@@ -8000,7 +8012,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc5760",
@@ -8021,7 +8033,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc56b0",
@@ -8075,7 +8087,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc4f20",
@@ -8096,7 +8108,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc4e70",
@@ -8150,7 +8162,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc4bb0",
@@ -8204,7 +8216,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc5970",
@@ -8258,7 +8270,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc53f0",
@@ -8312,7 +8324,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc51e0",
@@ -8333,7 +8345,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc5130",
@@ -8354,7 +8366,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 4,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x3461030",
@@ -8387,7 +8399,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 16,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc49a0",
@@ -8408,7 +8420,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 16,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc48f0",
@@ -8462,7 +8474,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc58c0",
@@ -8483,7 +8495,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc5810",
@@ -8537,7 +8549,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc5080",
@@ -8558,7 +8570,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc4fd0",
@@ -8612,7 +8624,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc4dc0",
@@ -8633,7 +8645,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc4d10",
@@ -8687,7 +8699,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc5b80",
@@ -8708,7 +8720,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc5ad0",
@@ -8729,7 +8741,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 4,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x3461570",
@@ -8762,7 +8774,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc5600",
@@ -8783,7 +8795,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc5550",
@@ -8837,7 +8849,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc5340",
@@ -8858,7 +8870,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc5290",
@@ -8879,7 +8891,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 4,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x34610f0",
@@ -8912,7 +8924,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 16,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc4a50",
@@ -8966,7 +8978,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter; complete code matched running exact build",
         "code_rva": "0x2fc4790",
@@ -8987,7 +8999,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter with scaled LEA; full code matched running exact build",
         "code_rva": "0x2fc4c60",
@@ -9008,7 +9020,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter with scaled LEA; full code matched running exact build",
         "code_rva": "0x2fc5a20",
@@ -9029,7 +9041,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter with scaled LEA; full code matched running exact build",
         "code_rva": "0x2fc54a0",
@@ -9050,7 +9062,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 7,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter with scaled LEA; full code matched running exact build",
         "code_rva": "0x2fc4840",
@@ -9071,7 +9083,7 @@
       "writable": true,
       "minimum": 0,
       "maximum": 16,
-      "verified_build": "6AD2E48C:36532000",
+      "verified_build": "6AD2E48C:36532000", "also_verified_builds": ["6B0F74C0:40DB1000"],
       "verification": {
         "method": "bounded named setter with scaled LEA; full code matched running exact build",
         "code_rva": "0x2fc4b00",

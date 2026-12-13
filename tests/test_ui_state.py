@@ -88,7 +88,7 @@ vm.runInContext(source.slice(source.indexOf('const profileKeys ='),source.indexO
 assert.deepStrictEqual(Array.from(vm.runInContext('Object.keys(categories).slice(0,3)',context)),['vitals','body','gear']);
 assert.strictEqual(vm.runInContext('categories.gear',context),'Shoes / Gear');
 assert.deepStrictEqual(Array.from(vm.runInContext('Object.values(categories).slice(0,7)',context)),['Vitals','Body','Shoes / Gear','Accessories','Attributes','Tendencies','Hot Zones']);
-assert.deepStrictEqual(Array.from(vm.runInContext('Object.values(categories).slice(7,-1)',context)),['Signature','Contract','Badges','Advanced','Metadata','Appearance']);
+assert.deepStrictEqual(Array.from(vm.runInContext('Object.values(categories).slice(7,-1)',context)),['Signature','Contract','Badges','Advanced','Metadata','Appearance','Face']);
 assert.deepStrictEqual(Array.from(vm.runInContext('Object.keys(categories).slice(0,4)',context)),['vitals','body','gear','accessories']);
 vm.runInContext(source.slice(source.indexOf('function arrangeVitals('),source.indexOf('const idKey =')),context);
 vm.runInContext(source.slice(source.indexOf('function renderFields(){'),source.indexOf('const display=')),context);
@@ -563,3 +563,53 @@ vm.runInContext(source.slice(source.indexOf('function lockForUpdate('),source.in
 """
     result = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='Node.js is needed for the frontend check')
+def test_face_tab_shows_sliders_keeps_presets_read_only_and_follows_writable_fields():
+    from trace_app.app import DEFAULT_PROFILE
+    from trace_app.mappings import expand_profile
+
+    script = r"""
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const source=fs.readFileSync('src/trace_app/ui/app.js','utf8');
+const profile=JSON.parse(fs.readFileSync(0,'utf8'));
+const controls=new Map();
+const element=(tag,text)=>({tag,text,children:[],classList:{toggle(){}},
+ append(...items){this.children.push(...items);},prepend(...items){this.children.unshift(...items);},
+ replaceChildren(...items){this.children=items;},setAttribute(){},checkValidity(){return true;},setCustomValidity(){}});
+const get=id=>{if(!controls.has(id))controls.set(id,element('div'));return controls.get(id);};
+get('field-search').value='';
+const face=Object.fromEntries(profile.Face.map(f=>[f.name,f.name==='UpperNoseWidth'?15:10]));
+const record={player_id:'game-157',face};
+const writes=[];
+const context=vm.createContext({$:get,element,showAdvancedFields:false,current:()=>record,category:'face',view:'players',selected:'game-157',
+ baseline:{players:[JSON.parse(JSON.stringify(record))]},idKey:()=> 'player_id',profile,fieldValues:{},
+ gameLoaded:true,gameStatus:{build:'6B0F74C0:40DB1000',writable_fields:[['face','UpperNoseWidth']]},
+ liveEnabled:true,fieldGroup:'',Option:function(label,value){this.text=label;this.value=value;},
+ cancelLiveTimer(){},dirtyRecords:new Set(),refreshStatus(){},renderList(){},queueLiveEdit:(...args)=>writes.push(args),
+ liveKey:(...parts)=>parts.join('|'),liveTimers:new Map(),setTimeout:()=>0,updateLiveControls(){}});
+vm.runInContext(source.slice(source.indexOf('const categories ='),source.indexOf('function arrangeVitals(')),context);
+vm.runInContext(source.slice(source.indexOf('function arrangeVitals('),source.indexOf('const idKey =')),context);
+vm.runInContext(source.slice(source.indexOf('function renderFields(){'),source.indexOf('const display=')),context);
+assert.strictEqual(vm.runInContext('categories.face',context),'Face');
+context.renderFields();
+const rows=get('fields').children,byLabel=label=>rows.find(row=>row.children[0]?.text===label);
+assert.strictEqual(rows.length,56);
+assert(get('field-groups').children.some(button=>button.text==='Nose 7'));
+const nose=byLabel('Upper Nose Width'),noseInput=nose.children.find(c=>c.tag==='input');
+assert.strictEqual(noseInput.value,15);assert.strictEqual(noseInput.max,20);
+assert(byLabel('Brow Prominence (raw)'));assert.strictEqual(byLabel('Brow Prominence (raw)').children.find(c=>c.tag==='input').max,255);
+const preset=byLabel('Nose Preset'),presetInput=preset.children.find(c=>c.tag==='input');
+assert.strictEqual(presetInput.readOnly,true);
+assert(preset.children[0].children.some(c=>String(c.text).endsWith('READ ONLY')));
+const mouth=byLabel('Mouth Width');
+assert(mouth.children[0].children.some(c=>String(c.text).endsWith('LOCAL ONLY')));
+noseInput.value='16';noseInput.oninput();noseInput.onchange();
+assert.strictEqual(record.face.UpperNoseWidth,16);
+assert.deepStrictEqual(writes[0].slice(1),['face','UpperNoseWidth',16]);
+const mouthInput=mouth.children.find(c=>c.tag==='input');mouthInput.value='5';mouthInput.oninput();mouthInput.onchange();
+assert.strictEqual(writes.length,1);
+"""
+    profile = expand_profile(json.loads(DEFAULT_PROFILE.read_text(encoding='utf-8')))
+    subprocess.run(['node', '-e', script], input=json.dumps(profile), text=True, check=True)

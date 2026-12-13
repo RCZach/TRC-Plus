@@ -841,7 +841,18 @@ def test_6b0f74c0_counted_roster_loads_read_only(tmp_path):
     assert status['can_write'] is True and status['writes_enabled'] is False
     assert {('attributes', 'Driving Layup'), ('vitals', 'Position'), ('vitals', 'Play Type 4'),
             ('hotzones', 'Close Left')} <= {tuple(key) for key in status['writable_fields']}
-    assert ['vitals', 'First Name'] not in status['writable_fields']
+    # Vitals and names pinned on 2026-12-13 from the 6AD2E48C comparison.
+    assert {('vitals', 'First Name'), ('vitals', 'Last Name'), ('vitals', 'Weight'), ('vitals', 'Birth Year'),
+            ('vitals', 'Skin Type'), ('vitals', 'Peak End Age')} <= {tuple(key) for key in status['writable_fields']}
+    # Gear, accessories and hot zones pinned the same day from the same comparison.
+    assert {('hotzones', 'Under Basket'), ('gear', 'Shoe Away Style'),
+            ('accessories', 'Left Wrist Item Home Color')} <= {tuple(key) for key in status['writable_fields']}
+    # No evidence (no variation), or native structures this fake cannot validate.
+    assert not {('vitals', 'Forced Non-Starter'), ('vitals', 'Injury 1 Duration Days'), ('vitals', 'Height'),
+                ('vitals', 'College / From'), ('appearance', 'Jersey Bagginess'),
+                ('accessories', 'Headband')} & {tuple(key) for key in status['writable_fields']}
+    assert status['body_writable'] is False and status['college_writable'] is False
+    assert status['build_support'] == {'mode': 'pinned'}
     assert status['roster_identity']
     assert len(game.load()['roster']['players']) == count
     assert not memory.writes
