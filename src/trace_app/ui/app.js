@@ -15,7 +15,8 @@ let liveEnabled=false, livePending=0, liveQueue=Promise.resolve(), liveTimers=ne
 let syncWarnings=[];
 let loadWarnings=[];
 let syncPreviewRoster=null;
-let gameWarningMessages=[],gameWarningsShown=0,gameChangesShown=0;
+let gameWarningMessages=[],gameWarningsShown=0,gameChangesShown=0,gamePreviewChanges=[],gamePreviewGroups=[],gamePreviewGeneral=[];
+const gamePreviewFilter={query:'',warningsOnly:false};
 const GAME_CHANGE_BATCH=100,GAME_WARNING_BATCH=50;
 let trcMatchedIds=new Set(),trcMatchesKnown=false,showTrcMatches=false;
 let importDocument, gameStatus, gameLoaded = false, gamePlan, plannedRoster, gameBusy = false, connectionSettings, fieldValues={}, learningField;
@@ -460,7 +461,7 @@ $('discard').onclick=()=>{if(liveEnabled||livePending)return;roster=clone(baseli
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const file=$('file').files[0];if(!file)return;try{if(file.size>128_000_000)throw Error('Roster must be smaller than 128 MB.');importDocument=JSON.parse(await file.text());const result=await api('/api/import',{document:importDocument});imported=result.roster;$('merge-import').checked=gameLoaded;$('import-summary').textContent=`${file.name} · ${imported.players.length} players · ${imported.teams.length} teams`;$('import-warnings').replaceChildren();$('import-dialog').showModal();}catch(error){toast(`Import failed: ${error.message}`,true);}finally{$('file').value='';}};
 $('cancel-import').onclick=()=>$('import-dialog').close();
-$('confirm-import').onclick=async()=>{if(!imported)return;const button=$('confirm-import');button.disabled=true;try{stopLiveLocally();const merging=$('merge-import').checked;const snapshot=JSON.stringify(roster);const result=merging?await api('/api/import',{document:importDocument,merge:true,target:roster}):{roster:imported,warnings:[]};if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed during import. Try again.');roster=result.roster;syncWarnings=[];if(!merging)loadWarnings=[];syncPreviewRoster=null;trcMatchedIds=new Set();trcMatchesKnown=false;showTrcMatches=false;for(const kind of ['players','teams'])for(const record of roster[kind])dirtyRecords.add(`${kind}:${record[idKey(kind)]}`);imported=null;gamePlan=null;$('import-dialog').close();setView('players');if(result.warnings.length){showGameWarnings(result.warnings);$('game-changes').replaceChildren();$('game-change-breakdown').textContent='';$('more-game-changes').hidden=true;$('game-summary').textContent='Import completed. Review skipped players and fields:';$('download-game-preview').disabled=false;$('apply-game').disabled=true;$('game-dialog').showModal();}toast(merging?'TRC values merged. Review changes before saving or applying.':'Roster imported. Review and save your workspace.');}catch(error){toast(`Import failed: ${error.message}`,true);}finally{button.disabled=false;}};
+$('confirm-import').onclick=async()=>{if(!imported)return;const button=$('confirm-import');button.disabled=true;try{stopLiveLocally();const merging=$('merge-import').checked;const snapshot=JSON.stringify(roster);const result=merging?await api('/api/import',{document:importDocument,merge:true,target:roster}):{roster:imported,warnings:[]};if(snapshot!==JSON.stringify(roster))throw Error('Workspace changed during import. Try again.');roster=result.roster;syncWarnings=[];if(!merging)loadWarnings=[];syncPreviewRoster=null;trcMatchedIds=new Set();trcMatchesKnown=false;showTrcMatches=false;for(const kind of ['players','teams'])for(const record of roster[kind])dirtyRecords.add(`${kind}:${record[idKey(kind)]}`);imported=null;gamePlan=null;$('import-dialog').close();setView('players');if(result.warnings.length){showGameChanges([]);showGameWarnings(result.warnings);$('game-summary').textContent='Import completed. Review skipped players and fields:';$('download-game-preview').disabled=false;$('apply-game').disabled=true;$('game-dialog').showModal();}toast(merging?'TRC values merged. Review changes before saving or applying.':'Roster imported. Review and save your workspace.');}catch(error){toast(`Import failed: ${error.message}`,true);}finally{button.disabled=false;}};
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(roster,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=element('a');link.href=url;link.download='TRACE-roster.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Roster exported, including unsaved edits.');};
 $('save').onclick=async()=>{
  if(saving||(!changes().length&&!workspaceNeedsSave))return;
@@ -496,7 +497,7 @@ $('install-update').onclick=async()=>{
 };
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();$('save').click();}});
 function showGameWarnings(warnings){
- gameWarningMessages=warnings;gameWarningsShown=0;$('game-warnings').replaceChildren();appendGameWarnings();
+ gameWarningMessages=warnings;buildGamePreview();
 }
 function trcUnmatchedWarnings(matchedIds){
  const teams=new Map(roster.teams.map(team=>[team.team_id,displayName(team)]));
@@ -507,31 +508,99 @@ function trcUnmatchedWarnings(matchedIds){
   });
 }
 function appendGameWarnings(){
- const next=Math.min(gameWarningsShown+GAME_WARNING_BATCH,gameWarningMessages.length);
- for(let i=gameWarningsShown;i<next;i++)$('game-warnings').append(element('p',gameWarningMessages[i]));
+ // Warnings that name no player or team in the preview; the rest sit in their record's group.
+ const general=gamePreviewGeneral,next=Math.min(gameWarningsShown+GAME_WARNING_BATCH,general.length);
+ for(let i=gameWarningsShown;i<next;i++)$('game-warnings').append(element('p',general[i]));
  gameWarningsShown=next;
- $('game-warning-summary').textContent=gameWarningMessages.length?`${gameWarningMessages.length.toLocaleString()} warnings about skipped players or fields.`:'';
- const more=$('more-game-warnings');more.hidden=next===gameWarningMessages.length;more.textContent=`Show more warnings (${next.toLocaleString()} of ${gameWarningMessages.length.toLocaleString()})`;
+ const attributed=gameWarningMessages.length-general.length;
+ $('game-warning-summary').textContent=gameWarningMessages.length?`${gameWarningMessages.length.toLocaleString()} warnings about skipped players or fields`+
+  (attributed?` · ${attributed.toLocaleString()} shown under their player or team above`:'')+(general.length?` · ${general.length.toLocaleString()} general:`:'.'):'';
+ const more=$('more-game-warnings');more.hidden=next===general.length;more.textContent=`Show more warnings (${next.toLocaleString()} of ${general.length.toLocaleString()})`;
+}
+function gameChangeLabel(change){return teamCategories[change.category]||categories[change.category]||change.category;}
+function gameWarningOwner(text,groupsByName,rosterKinds){
+ const at=text.indexOf(': ');if(at<1)return null;
+ const head=text.slice(0,at);
+ for(const name of [head,head.split(' / ')[0],head.replace(/ game plan$/,''),head.replace(/ \([^()]*\)$/,'')])
+  if(groupsByName.has(name)||rosterKinds.has(name))return name;
+ return null;
+}
+function buildGamePreview(){
+ const groups=new Map(),byName=new Map(),rosterKinds=new Map();
+ const known=typeof roster==='object'&&roster?roster:{players:[],teams:[]};
+ for(const team of known.teams||[])rosterKinds.set(team.name,'Team');
+ for(const player of known.players||[])rosterKinds.set(player.name,'Player');
+ for(const change of gamePreviewChanges){
+  const kind=change.team_id?'Team':'Player',key=change.team_id?`team:${change.team_id}`:change.player_id?`player:${change.player_id}`:`name:${change.name}`;
+  let group=groups.get(key);
+  if(!group){group={name:change.name||'Unnamed record',kind,changes:[],warnings:[]};groups.set(key,group);if(!byName.has(group.name))byName.set(group.name,[]);byName.get(group.name).push(group);}
+  group.changes.push(change);
+ }
+ const general=[];
+ for(const text of gameWarningMessages){
+  const owner=gameWarningOwner(String(text),byName,rosterKinds);
+  if(owner===null){general.push(text);continue;}
+  const named=byName.get(owner);
+  // Same-named records cannot be told apart from a warning's text, so it gets its own group.
+  if(named?.length===1){named[0].warnings.push(text);continue;}
+  const key=`warnings:${owner}`;
+  if(!groups.has(key))groups.set(key,{name:owner,kind:rosterKinds.get(owner)||'Player',changes:[],warnings:[]});
+  groups.get(key).warnings.push(text);
+ }
+ gamePreviewGroups=[...groups.values()];gamePreviewGeneral=general;
+ gameWarningsShown=0;$('game-warnings').replaceChildren();appendGameWarnings();
+ renderGameGroups();
+}
+function visibleGameGroups(){
+ const query=(gamePreviewFilter.query||'').trim().toLocaleLowerCase();
+ return gamePreviewGroups.filter(group=>(!query||group.name.toLocaleLowerCase().includes(query))&&(!gamePreviewFilter.warningsOnly||group.warnings.length));
+}
+function renderGameGroups(){
+ gameChangesShown=0;$('game-changes').replaceChildren();
+ const players=new Set(),teams=new Set(),byCategory=new Map();
+ for(const group of gamePreviewGroups)if(group.changes.length)(group.kind==='Team'?teams:players).add(group);
+ for(const change of gamePreviewChanges){const label=gameChangeLabel(change);byCategory.set(label,(byCategory.get(label)||0)+1);}
+ const records=[players.size&&`${players.size.toLocaleString()} players`,teams.size&&`${teams.size.toLocaleString()} teams`].filter(Boolean).join(' · ');
+ $('game-change-breakdown').textContent=gamePreviewChanges.length?`${gamePreviewChanges.length.toLocaleString()} changes · ${records} · ${[...byCategory].map(([label,count])=>`${label}: ${count.toLocaleString()}`).join(' · ')}. Open a player or team to see its changes; download the full preview for everything.`:'';
+ $('game-change-tools').hidden=gamePreviewGroups.length<2;
+ appendGameChanges();
+}
+function gameGroupDetail(group){
+ const body=element('div',undefined,'preview-group-body');
+ for(const change of group.changes){
+  const row=element('div',undefined,'change-row'),label=element('div',`${gameChangeLabel(change)} / ${change.field}`);
+  row.append(label,element('div',`${display(change.old)} → ${display(change.value)}`));body.append(row);
+ }
+ for(const text of group.warnings)body.append(element('p',text,'preview-group-warning'));
+ return body;
 }
 function appendGameChanges(){
- const changes=gamePlan?.changes||[],next=Math.min(gameChangesShown+GAME_CHANGE_BATCH,changes.length);
+ const groups=visibleGameGroups(),next=Math.min(gameChangesShown+GAME_CHANGE_BATCH,groups.length);
  for(let i=gameChangesShown;i<next;i++){
-  const change=changes[i],row=element('div',undefined,'change-row'),label=element('div',change.name);
-  label.append(element('small',`${teamCategories[change.category]||categories[change.category]||change.category} / ${change.field}`));
-  row.append(label,element('div',`${display(change.old)} → ${display(change.value)}`));$('game-changes').append(row);
+  const group=groups[i],details=element('details',undefined,'preview-group'),summary=element('summary');
+  const counts=new Map();for(const change of group.changes){const label=gameChangeLabel(change);counts.set(label,(counts.get(label)||0)+1);}
+  const title=element('span',group.name,'preview-group-name');
+  const stats=element('span',[group.changes.length&&`${group.changes.length.toLocaleString()} change${group.changes.length===1?'':'s'}`,
+   group.warnings.length&&`${group.warnings.length.toLocaleString()} warning${group.warnings.length===1?'':'s'}`].filter(Boolean).join(' · '),'preview-group-stats');
+  summary.append(element('span',group.kind,'pill'),title,stats,element('small',[...counts].map(([label,count])=>`${label} ${count.toLocaleString()}`).join(' · ')));
+  if(group.warnings.length)details.className+=' has-warnings';
+  details.append(summary);
+  // Rows render on first open so thousands of changes stay cheap.
+  details.ontoggle=()=>{if(details.open&&!details.rendered){details.rendered=true;details.append(gameGroupDetail(group));}};
+  $('game-changes').append(details);
  }
  gameChangesShown=next;
- const more=$('more-game-changes');more.hidden=next===changes.length;more.textContent=`Show more changes (${next.toLocaleString()} of ${changes.length.toLocaleString()})`;
+ if(!groups.length&&gamePreviewGroups.length)$('game-changes').append(element('div','No players or teams match this filter.','empty'));
+ const more=$('more-game-changes');more.hidden=next===groups.length;more.textContent=`Show more players and teams (${next.toLocaleString()} of ${groups.length.toLocaleString()})`;
 }
 function showGameChanges(changes){
- gameChangesShown=0;$('game-changes').replaceChildren();
- const players=new Set(),byCategory=new Map();
- for(const change of changes){if(change.name)players.add(change.name);const label=teamCategories[change.category]||categories[change.category]||change.category;byCategory.set(label,(byCategory.get(label)||0)+1);}
- $('game-change-breakdown').textContent=changes.length?`${players.size.toLocaleString()} players · ${[...byCategory].map(([label,count])=>`${label}: ${count.toLocaleString()}`).join(' · ')}. Showing ${Math.min(GAME_CHANGE_BATCH,changes.length).toLocaleString()} at a time; download the full preview to review every change.`:'';
- appendGameChanges();
+ gamePreviewChanges=changes;gamePreviewFilter.query='';gamePreviewFilter.warningsOnly=false;
+ $('game-change-search').value='';$('game-warnings-only').checked=false;buildGamePreview();
 }
 $('more-game-changes').onclick=appendGameChanges;
 $('more-game-warnings').onclick=appendGameWarnings;
+$('game-change-search').oninput=()=>{gamePreviewFilter.query=$('game-change-search').value;gameChangesShown=0;$('game-changes').replaceChildren();appendGameChanges();};
+$('game-warnings-only').onchange=()=>{gamePreviewFilter.warningsOnly=$('game-warnings-only').checked;gameChangesShown=0;$('game-changes').replaceChildren();appendGameChanges();};
 $('download-game-preview').onclick=()=>{
  if(!gamePlan&&!gameWarningMessages.length)return;
  const report={changes:gamePlan?.changes||[],warnings:gameWarningMessages};

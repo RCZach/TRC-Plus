@@ -511,27 +511,66 @@ vm.runInContext(source.slice(source.indexOf('const showGamePreview='),source.ind
     result = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr
 @pytest.mark.skipif(shutil.which('node') is None, reason='Node.js is needed for the frontend check')
-def test_large_game_preview_renders_in_bounded_batches():
+def test_large_game_preview_groups_changes_and_warnings_by_record():
     script = r"""
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const source=fs.readFileSync('src/trace_app/ui/app.js','utf8');
 const controls=new Map();
-const get=id=>{if(!controls.has(id))controls.set(id,{children:[],replaceChildren(...items){this.children=items;},append(...items){this.children.push(...items);}});return controls.get(id);};
+const get=id=>{if(!controls.has(id))controls.set(id,{children:[],value:'',checked:false,replaceChildren(...items){this.children=items;},append(...items){this.children.push(...items);}});return controls.get(id);};
 const element=(tag,value,cls)=>({tag,textContent:value,className:cls,children:[],append(...items){this.children.push(...items);}});
-const changes=Array.from({length:11820},(_,i)=>({name:`Player ${i%92}`,category:'attributes',field:`Field ${i}`,old:25,value:80}));
-const warnings=Array.from({length:3894},(_,i)=>`Skipped ${i}`);
+const changes=Array.from({length:11820},(_,i)=>({name:`Player ${i%250}`,player_id:`game-${i%250}`,category:'attributes',field:`Field ${i}`,old:25,value:80}));
+changes.push({name:'Phoenix Suns',team_id:'team-1',category:'coaching',field:'Tempo',old:1,value:2});
+const warnings=[...Array.from({length:3894},(_,i)=>`Skipped ${i}`),'Player 7: Speed: no enabled memory mapping; skipped.',
+ 'Phoenix Suns / Tempo: not mapped; skipped.','Ghost Player (Suns): 40 OVR in the loaded roster. No unique TRC match; skipped.'];
 const context=vm.createContext({$:get,element,gamePlan:{changes},gameWarningMessages:[],gameWarningsShown:0,gameChangesShown:0,
- GAME_CHANGE_BATCH:100,GAME_WARNING_BATCH:50,teamCategories:{},categories:{attributes:'Attributes'},display:value=>String(value)});
+ gamePreviewChanges:[],gamePreviewGroups:[],gamePreviewGeneral:[],gamePreviewFilter:{query:'',warningsOnly:false},
+ roster:{players:[{name:'Ghost Player'}],teams:[{name:'Phoenix Suns'}]},
+ GAME_CHANGE_BATCH:100,GAME_WARNING_BATCH:50,teamCategories:{coaching:'Coaching'},categories:{attributes:'Attributes'},display:value=>String(value)});
 vm.runInContext(source.slice(source.indexOf('function showGameWarnings('),source.indexOf('const liveKey=')),context);
 vm.runInContext('showGameChanges(gamePlan.changes);showGameWarnings('+JSON.stringify(warnings)+')',context);
-assert.strictEqual(get('game-changes').children.length,100);
-assert.strictEqual(get('game-warnings').children.length,50);
+const groups=()=>get('game-changes').children;
+// One row per record, in batches, instead of one row per change.
+assert.strictEqual(groups().length,100);
+assert.strictEqual(context.gamePreviewGroups.length,252);
 assert.strictEqual(get('more-game-changes').hidden,false);
-assert.strictEqual(get('more-game-warnings').hidden,false);
-assert(get('game-change-breakdown').textContent.includes('92 players'));
-get('more-game-changes').onclick();get('more-game-warnings').onclick();
-assert.strictEqual(get('game-changes').children.length,200);
+assert(get('game-change-breakdown').textContent.includes('250 players · 1 teams'));
+assert.strictEqual(get('game-change-tools').hidden,false);
+// Warnings that name a record move into its group; the rest stay general.
+assert.strictEqual(get('game-warnings').children.length,50);
+assert.strictEqual(context.gamePreviewGeneral.length,3894);
+assert(get('game-warning-summary').textContent.includes('3 shown under their player or team'));
+const player7=groups()[7];
+assert.strictEqual(player7.children[0].children[1].textContent,'Player 7');
+assert.strictEqual(player7.children[0].children[2].textContent,'48 changes · 1 warning');
+assert(player7.className.includes('has-warnings'));
+assert.strictEqual(player7.children.length,1);  // rows render on first open only
+player7.open=true;player7.ontoggle();player7.ontoggle();
+const body=player7.children[1];
+assert.strictEqual(player7.children.length,2);
+assert.strictEqual(body.children.length,49);
+assert.strictEqual(body.children[0].children[0].textContent,'Attributes / Field 7');
+assert.strictEqual(body.children[48].textContent,'Player 7: Speed: no enabled memory mapping; skipped.');
+get('more-game-changes').onclick();get('more-game-changes').onclick();get('more-game-warnings').onclick();
+assert.strictEqual(groups().length,252);
+assert.strictEqual(get('more-game-changes').hidden,true);
 assert.strictEqual(get('game-warnings').children.length,100);
+const suns=groups()[250],ghost=groups()[251];
+assert.strictEqual(suns.children[0].children[0].textContent,'Team');
+assert.strictEqual(suns.children[0].children[2].textContent,'1 change · 1 warning');
+assert.strictEqual(ghost.children[0].children[2].textContent,'1 warning');
+// Find by name, and narrow to records with warnings.
+get('game-change-search').value='player 12';get('game-change-search').oninput();
+assert.deepStrictEqual(groups().map(g=>g.children[0].children[1].textContent),
+ ['Player 12',...Array.from({length:10},(_,i)=>`Player ${120+i}`)]);
+get('game-change-search').value='';get('game-change-search').oninput();
+get('game-warnings-only').checked=true;get('game-warnings-only').onchange();
+assert.deepStrictEqual(groups().map(g=>g.children[0].children[1].textContent),['Player 7','Phoenix Suns','Ghost Player']);
+get('game-change-search').value='nobody';get('game-change-search').oninput();
+assert.strictEqual(groups()[0].textContent,'No players or teams match this filter.');
+// A new preview clears the filters.
+vm.runInContext('showGameChanges(gamePlan.changes)',context);
+assert.strictEqual(get('game-change-search').value,'');assert.strictEqual(get('game-warnings-only').checked,false);
+assert.strictEqual(groups().length,100);
 """
     result = subprocess.run(['node', '-e', script], capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr
