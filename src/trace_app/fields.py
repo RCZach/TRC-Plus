@@ -93,6 +93,22 @@ class Field:
         record[self.offset:self.offset + self.size] = ((raw & ~mask) | (encoded << self.shift)).to_bytes(self.size, 'little')
 
 
+# TRC lists the shorts controls under Gear; the game profile keeps them under
+# Accessories. Values still resolve through the target field's own checks.
+CROSS_CATEGORY_ALIASES = {
+    ('gear', 'Shorts'): ('accessories', 'Shorts Items'),
+    ('gear', 'Shorts Frequency'): ('accessories', 'Shorts Item Frequency'),
+    ('gear', 'Shorts Home Color'): ('accessories', 'Shorts Items Home Color'),
+    ('gear', 'Shorts Away Color'): ('accessories', 'Shorts Items Away Color'),
+}
+# TRC accessory names that differ from the profile's.
+ACCESSORY_ALIASES = {
+    'Arm Frequency Paired': 'Is Arm Frequency Paired',
+    'Knee Frequency Paired': 'Is Knee Frequency Paired',
+    'Leg Frequency Paired': 'Is Leg Frequency Paired',
+}
+
+
 class RecordProfile:
     def __init__(self, document):
         document = expand_profile(document)
@@ -127,8 +143,7 @@ class RecordProfile:
                     self.aliases[category, label_key(name.replace(' Item ', ' ').replace(' Items ', ' '))] = name
         gear_aliases = {'Shoe Home': 'Shoe Home Style', 'Shoe Away': 'Shoe Away Style',
                         'Sock Length Home': 'Socks Item Home', 'Sock Length Away': 'Socks Item Away',
-                        'Shorts': 'Shorts Items', 'Shorts Preferred Type': 'Preferred Shorts Type',
-                        'Shorts Frequency': 'Shorts Item Frequency', 'Undershirt': 'Shirts Items',
+                        'Shorts Preferred Type': 'Preferred Shorts Type', 'Undershirt': 'Shirts Items',
                         'Undershirt Home Color': 'Shirts Items Home Color',
                         'Undershirt Away Color': 'Shirts Items Away Color'}
         for alias, name in gear_aliases.items():
@@ -138,6 +153,14 @@ class RecordProfile:
             if ('signatures', name) in self.fields:
                 self.aliases['signatures', label_key(alias)] = name
         self.aliases['accessories', label_key('Headband Logo')] = 'Headband Logo Position'
+        for alias, name in ACCESSORY_ALIASES.items():
+            if ('accessories', name) in self.fields:
+                self.aliases['accessories', label_key(alias)] = name
+        self.moves = {}
+        for (source, alias), (target, name) in CROSS_CATEGORY_ALIASES.items():
+            if (target, name) in self.fields:
+                self.moves[source, label_key(alias)] = target
+                self.aliases[target, label_key(alias)] = name
         if ('attributes', 'Miscellaneous Durability') in self.fields:
             self.aliases['attributes', label_key('Miscanellous Durability')] = 'Miscellaneous Durability'
         if ('attributes', 'Passing Vision') in self.fields:
@@ -150,6 +173,13 @@ class RecordProfile:
         from .roster import validate_roster
         result = validate_roster(document)
         for player in result['players']:
+            for category in list(CATEGORIES.values()):
+                for name in list(player[category]):
+                    target = self.moves.get((category, label_key(name)))
+                    if target:
+                        # Kept under its TRC name so the target category's
+                        # alias and conflict checks apply as usual.
+                        player[target].setdefault(name, player[category].pop(name))
             for category in CATEGORIES.values():
                 normalized, groups = {}, {}
                 for name, value in player[category].items():

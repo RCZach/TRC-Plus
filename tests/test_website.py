@@ -328,3 +328,34 @@ def test_name_keyed_trc_export_accepts_a_face_section():
     roster = import_document({'Face Player': {'Face': {'HeadWidth': 12}}})
     assert roster['players'][0]['face'] == {'HeadWidth': 12}
     assert 'Face' not in roster['players'][0]['metadata']['trc_extra']
+
+
+def test_trc_shorts_and_paired_accessory_names_reach_the_profile_fields():
+    profile = RecordProfile(json.loads(DEFAULT_PROFILE.read_text(encoding='utf-8')))
+    source = {'players': [{'player_id': 'trc-1', 'name': 'Shorts Player',
+                           'gear': {'Shorts': 'Compression Shorts', 'Shorts Frequency': 'Often',
+                                    'Shorts Home Color': 'White', 'Shorts Away Color': 'Black',
+                                    'Shoe Home': 'Kobe XI All Star'},
+                           'accessories': {'Arm Frequency Paired': 'Yes', 'Knee Frequency Paired': 'No',
+                                           'Leg Frequency Paired': 'Yes', 'Headband': 'None'}}], 'teams': []}
+    player = profile.canonical_document(source)['players'][0]
+    # Shorts controls are accessories in the game profile.
+    assert player['gear'] == {'Shoe Home Style': 'Kobe XI All Star'}
+    assert player['accessories'] == {
+        'Shorts Items': 'Compression Shorts', 'Shorts Item Frequency': 'Often',
+        'Shorts Items Home Color': 'White', 'Shorts Items Away Color': 'Black',
+        'Is Arm Frequency Paired': 'Yes', 'Is Knee Frequency Paired': 'No',
+        'Is Leg Frequency Paired': 'Yes', 'Headband': 'None'}
+
+
+def test_moved_shorts_value_conflicting_with_an_accessory_value_is_skipped():
+    profile = RecordProfile(json.loads(DEFAULT_PROFILE.read_text(encoding='utf-8')))
+    source = {'players': [{'player_id': 'trc-1', 'name': 'Shorts Player',
+                           'gear': {'Shorts Home Color': 'White'},
+                           'accessories': {'Shorts Items Home Color': 'Black'}}], 'teams': []}
+    warnings = []
+    player = profile.canonical_document(source, conflict_warnings=warnings)['players'][0]
+    assert 'Shorts Items Home Color' not in player['accessories'] and player['gear'] == {}
+    assert len(warnings) == 1 and 'Shorts Items Home Color' in warnings[0]
+    with pytest.raises(RosterError, match='conflicting'):
+        profile.canonical_document(source)
