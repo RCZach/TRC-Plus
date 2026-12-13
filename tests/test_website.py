@@ -292,3 +292,39 @@ def test_trc_shoe_alias_overwrites_game_value_before_canonicalization(tmp_path):
         server.shutdown()
         server.server_close()
         worker.join()
+
+
+def test_website_face_section_reaches_the_sync_preview_scope_only_when_set():
+    target = {'players': [{'player_id': 'game-1', 'name': 'Face Player', 'face': {'UpperNoseWidth': 5.0,
+                                                                                    'BrowProminence': 64}},
+                          {'player_id': 'game-2', 'name': 'Plain Player', 'face': {'UpperNoseWidth': 7}}],
+              'teams': []}
+    with patch('trace_app.website.build_opener') as factory:
+        factory.return_value.open.return_value = response({'name': 'TRC full roster', 'players': [
+            {'player_id': '1', 'name': 'Face Player', 'attributes': {}, 'face': {'UpperNoseWidth': 15}},
+            # Never edited on the website: an empty section changes nothing.
+            {'player_id': '2', 'name': 'Plain Player', 'attributes': {}, 'face': {}},
+        ], 'teams': []})
+        source = fetch_export(['Face Player', 'Plain Player'])
+    assert source['players'][0]['face'] == {'UpperNoseWidth': 15}
+    merged, scope, warnings = merge_trc_with_scope(source, target)
+    assert warnings == []
+    assert merged['players'][0]['face'] == {'UpperNoseWidth': 15, 'BrowProminence': 64}
+    assert [player['face'] for player in scope['players']] == [{'UpperNoseWidth': 15}, {}]
+    assert merged['players'][1]['face'] == {'UpperNoseWidth': 7}
+
+
+@pytest.mark.parametrize('face', [[], 'HeadWidth', 3])
+def test_malformed_website_face_section_is_skipped_with_a_warning(face):
+    target = {'players': [{'player_id': 'game-1', 'name': 'Face Player', 'face': {'HeadWidth': 4}}], 'teams': []}
+    source = {'players': [{'player_id': '1', 'name': 'Face Player', 'face': face}], 'teams': []}
+    merged, scope, warnings = merge_trc_with_scope(source, target)
+    assert warnings == ['Face Player: TRC face values must be an object; face skipped.']
+    assert merged['players'][0]['face'] == {'HeadWidth': 4} and scope['players'][0]['face'] == {}
+
+
+def test_name_keyed_trc_export_accepts_a_face_section():
+    from trace_app.trc import import_document
+    roster = import_document({'Face Player': {'Face': {'HeadWidth': 12}}})
+    assert roster['players'][0]['face'] == {'HeadWidth': 12}
+    assert 'Face' not in roster['players'][0]['metadata']['trc_extra']

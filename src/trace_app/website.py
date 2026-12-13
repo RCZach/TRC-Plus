@@ -1,4 +1,8 @@
-"""Read TRC values for players in the loaded roster without modifying data."""
+"""Read TRC values for players in the loaded roster without modifying data.
+
+Each player carries the game-value sections plus an optional ``face`` of
+0-20 sliders; ``trc.merge_trc_with_scope`` filters those before any preview.
+"""
 
 import json
 from urllib.error import HTTPError, URLError

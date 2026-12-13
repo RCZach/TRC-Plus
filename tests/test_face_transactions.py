@@ -384,3 +384,52 @@ def test_expression_rig_index_reads_bits_3_to_6_of_byte_55():
     assert decode_face(bytes(raw))['ExpressionRigIndex'] == 5
     raw[55] = 0b100
     assert decode_face(bytes(raw))['ExpressionRigIndex'] == 0
+
+
+def test_website_face_sync_stages_only_sliders_and_applies_through_the_journaled_path(game):
+    from trace_app.trc import merge_trc_with_scope
+    original = bytes(game.memory.faces)
+    loaded = dict(game.face_values['game-0'])
+    target = {'players': [{'player_id': 'game-0', 'name': 'Madison Macy', 'face': loaded}], 'teams': []}
+    # The website's eighth export section. Research writes are on in this
+    # fixture, yet raw, preset and expression fields still never come from TRC.
+    source = {'players': [{'player_id': '42', 'name': 'Madison Macy', 'face': {
+        'UpperNoseWidth': 15, 'MouthWidth': 10, 'BrowProminence': 3, 'LowerTeethLength': 110,
+        'NosePreset': 1, 'ExpressionRigIndex': 2, 'EyesSize': 21, 'ChinDimple': '5',
+        'HeadWidth': True}}], 'teams': []}
+    merged, scope, warnings = merge_trc_with_scope(source, target)
+    assert scope['players'][0]['face'] == {'UpperNoseWidth': 15, 'MouthWidth': 10}
+    assert merged['players'][0]['face'] == {**loaded, 'UpperNoseWidth': 15, 'MouthWidth': 10}
+    skipped = {field for field in ('BrowProminence', 'LowerTeethLength', 'NosePreset', 'ExpressionRigIndex',
+                                   'EyesSize', 'ChinDimple', 'HeadWidth')
+               if any(f'face {field}:' in warning for warning in warnings)}
+    assert len(warnings) == len(skipped) == 7
+    assert not game.memory.writes  # merging and previewing never write
+
+    preview = game.preview(scope)
+    assert sorted((c['field'], c['old'], c['value']) for c in preview['changes']) == [
+        ('MouthWidth', loaded['MouthWidth'], 10), ('UpperNoseWidth', 5.0, 15)]
+    assert not game.memory.writes
+    assert game.apply(preview['plan_id'])['applied'] == 2
+    assert game.memory.faces[22] == 191 and game.memory.faces[32] == 127
+    assert sum(a != b for a, b in zip(original, game.memory.faces)) == 2
+    logs = [json.loads(line) for line in game.audit_path.read_text().splitlines()]
+    assert [log['outcome'] for log in logs] == ['started', 'applied']
+    assert any(p.get('region') == 'face' for p in logs[-1]['patches'])
+    game.undo()
+    assert bytes(game.memory.faces) == original
+
+
+def test_website_face_sync_skips_players_without_a_writable_face(game):
+    from trace_app.trc import merge_trc_with_scope
+    target = {'players': [{'player_id': 'game-1', 'name': 'Other Player',
+                           'face': dict(game.face_values['game-1'])}], 'teams': []}
+    source = {'players': [{'player_id': '7', 'name': 'Other Player', 'face': {'UpperNoseWidth': 15}}],
+              'teams': []}
+    _, scope, warnings = merge_trc_with_scope(source, target)
+    assert warnings == []
+    game.face_snapshots.pop('game-1')  # e.g. a build whose face entry is not validated
+    preview = game.preview(scope)
+    assert preview['changes'] == []
+    assert any('UpperNoseWidth' in w and 'no validated face entry' in w for w in preview['warnings'])
+    assert not game.memory.writes

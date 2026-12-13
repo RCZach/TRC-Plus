@@ -4,6 +4,7 @@ import copy
 import hashlib
 import unicodedata
 
+from .player_face import FACE_CATEGORY, SLIDER_FIELDS, SLIDER_STEPS
 from .roster import RosterError, validate_roster
 
 CATEGORIES = {'Attributes': 'attributes', 'Tendencies': 'tendencies',
@@ -21,6 +22,10 @@ BADGES_2K25_TO_2K27 = {
     'Set Shot Specialist': 'Set and Fire',
     'Shifty Shooter': 'Arc Cadence',
 }
+
+# The website's face section. Kept out of CATEGORIES, which also lists record
+# byte fields: faces live in their own entry and use the face write path.
+FACE_SECTION = 'Face'
 
 # Confirmed game-roster spelling paired with the distinct TRC player name.
 NAME_ALIASES = {'colton fishcale barkberg': 'colton fishscale barkberg'}
@@ -72,6 +77,29 @@ def matched_player_ids(source_names: list[str], target_players: list[dict]) -> s
             if len(ids) == 1 and source_counts.get(key) == 1}
 
 
+def trc_face_values(name: str, values: object, warnings: list[str]) -> dict:
+    """Website face sliders Trace may stage: the 35 sliders, whole steps 0-20.
+
+    Raw-byte, preset and expression fields are never taken from TRC, even when
+    research writes are on; anything else is skipped with a warning.
+    """
+    if values is None or values == {}:
+        return {}
+    if not isinstance(values, dict):
+        warnings.append(f'{name}: TRC face values must be an object; face skipped.')
+        return {}
+    clean = {}
+    for field, value in values.items():
+        if field not in SLIDER_FIELDS:
+            warnings.append(f'{name}: face {field}: not a face slider TRC can set; skipped.')
+        elif type(value) is not int or not 0 <= value <= SLIDER_STEPS:
+            warnings.append(f'{name}: face {field}: TRC value {value!r} is not a whole slider value '
+                            f'from 0 to {SLIDER_STEPS}; skipped.')
+        else:
+            clean[field] = value
+    return clean
+
+
 def import_document(document: object) -> dict:
     if isinstance(document, dict) and ('players' in document or 'teams' in document):
         return validate_roster(document)
@@ -81,15 +109,17 @@ def import_document(document: object) -> dict:
     for name, values in document.items():
         if not isinstance(name, str) or not name.strip() or not isinstance(values, dict):
             raise RosterError('TRC export entries must contain a player name and an object.')
-        if not any(key in values for key in CATEGORIES):
+        if not any(key in values for key in (*CATEGORIES, FACE_SECTION)):
             raise RosterError(f'{name}: no recognized TRC categories.')
         identity = hashlib.sha256(normalized_name(name).encode()).hexdigest()[:20]
         player = {'player_id': f'trc-{identity}', 'name': name,
                   'metadata': {'source': 'TRC', 'trc_extra': {
-                      key: copy.deepcopy(value) for key, value in values.items() if key not in CATEGORIES}}}
+                      key: copy.deepcopy(value) for key, value in values.items() if key not in CATEGORIES and key != FACE_SECTION}}}
         for source, target in CATEGORIES.items():
             if source in values:
                 player[target] = copy.deepcopy(values[source])
+        if FACE_SECTION in values:
+            player[FACE_CATEGORY] = copy.deepcopy(values[FACE_SECTION])
         players.append(player)
     return validate_roster({'name': 'TRC export', 'players': players, 'teams': []})
 
@@ -101,6 +131,7 @@ def merge_trc_with_scope(source: dict, target: dict, matched_ids: set[str] | Non
     for player in scope['players']:
         for category in CATEGORIES.values():
             player[category] = {}
+        player[FACE_CATEGORY] = {}
     for team in scope['teams']:
         team.pop('coaching', None)
     source_names, target_names = {}, {}
@@ -126,6 +157,13 @@ def merge_trc_with_scope(source: dict, target: dict, matched_ids: set[str] | Non
                     player[category].pop(old, None)
             player[category].update(values)
             scope_players[player['player_id']][category] = copy.deepcopy(values)
+        face = trc_face_values(source_player['name'], source_player.get(FACE_CATEGORY), warnings)
+        if face:
+            # The workspace keeps its full loaded face; the preview gets only
+            # TRC's sliders, which the game preview diffs and stages.
+            current = player.get(FACE_CATEGORY)
+            player[FACE_CATEGORY] = {**(current if isinstance(current, dict) else {}), **face}
+            scope_players[player['player_id']][FACE_CATEGORY] = dict(face)
         player['metadata'].update(copy.deepcopy(source_player['metadata']))
     return validate_roster(result), validate_roster(scope), warnings
 
