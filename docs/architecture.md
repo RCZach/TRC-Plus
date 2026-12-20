@@ -6,8 +6,13 @@ The displayed Passing Vision field previously used player-record byte `0x46F`,
 while the existing Advanced `PASSVISION` definition identifies byte `0x46E`.
 Offline inspection of the exact-build executable's neighboring field names
 supports that placement. The displayed field now uses `0x46E` and is writable
-only on build `6AD2E48C:36532000` through the normal reviewed, opt-in game
-write path. This byte correction still needs a one-player in-game confirmation
+on build `6AD2E48C:36532000` through the normal reviewed, opt-in game write
+path. Build `6B0F74C0:40DB1000` was added on December 20, 2026: a read-only
+comparison of the running game with the November 22 6AD2E48C load matched
+`0x46E` for 99.9% of 1,423 uniquely named players (kappa 0.9986, 1,374
+matching non-default values), while `0x46D` and `0x46F` failed. Until then the
+attributes section was approved on that build, but the field's own build pin
+made loads omit it and syncs skip it. This byte correction still needs a one-player in-game confirmation
 before a bulk update. A prior before/after capture reported no changed bytes
 for manual game edits; that inconclusive result does not establish a different
 roster table.

@@ -320,7 +320,7 @@ function renderFields(){
  if(category==='identity')fields=[{name:'name',label:'Name',text:true},...(view==='players'?[{name:'team_id',label:'Team',team:true}]:[])];
  else{
   const defined=view==='players'?(profile[profileKeys[category]]||[]):[];
-  fields=defined.map(f=>({name:f.id||f.name,label:f.label||f.name,offset:f.offset,bits:f.bits||f.length,kind:f.kind||'bits',writable:f.writable===true,options:f.options,verifiedBuild:f.verified_build,group:f.ui_group||(category==='accessories'?f.group?.replace(/ Accessories$/,''):undefined),minimum:f.minimum,maximum:f.maximum}));
+  fields=defined.map(f=>({name:f.id||f.name,label:f.label||f.name,offset:f.offset,bits:f.bits||f.length,kind:f.kind||'bits',writable:f.writable===true,options:f.options,verifiedBuild:f.verified_build,also_verified_builds:f.also_verified_builds,group:f.ui_group||(category==='accessories'?f.group?.replace(/ Accessories$/,''):undefined),minimum:f.minimum,maximum:f.maximum}));
   const known=new Set(fields.map(f=>f.name));
   for(const name of Object.keys(record[category]||{}))if(!known.has(name))fields.push({name,label:name});
  }
@@ -391,7 +391,7 @@ function renderFields(){
    label.append(element('small',field.unmapped?' · NOT MAPPED':' · READ ONLY'));$('fields').append(row);continue;
   }
   const allowedFields=gameStatus?.writable_fields;
-  const liveField=view==='players'&&gameLoaded&&field.writable&&(!field.verifiedBuild||field.verifiedBuild.toLowerCase()===gameStatus?.build?.toLowerCase())&&(!Array.isArray(allowedFields)||allowedFields.some(([cat,name])=>cat===fieldCategory&&name===field.name));
+  const liveField=view==='players'&&gameLoaded&&field.writable&&(!field.verifiedBuild||[field.verifiedBuild,...(field.also_verified_builds||[])].some(build=>build.toLowerCase()===gameStatus?.build?.toLowerCase()))&&(!Array.isArray(allowedFields)||allowedFields.some(([cat,name])=>cat===fieldCategory&&name===field.name));
   if(gameLoaded&&namedField){const learn=element('button','Learn name','learn-value');learn.title='Save the name shown in 2K for this player’s current value';learn.onclick=()=>{if(gameBusy||livePending)return;learningField={player_id:record.player_id,category:fieldCategory,field:field.name};$('learn-title').textContent=`${record.name} · ${field.label}`;$('learn-name').value='';$('learn-dialog').showModal();};row.append(learn);}
   if(gameLoaded&&!liveField){input.title='Local JSON only: this field has no verified write mapping for this connection.';label.append(element('small',' · LOCAL ONLY'));}
   const commitLive=()=>{if(liveField&&liveEnabled&&input.checkValidity()&&source[field.name]!==undefined)queueLiveEdit(record,fieldCategory,field.name,source[field.name]);};

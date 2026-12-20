@@ -130,6 +130,20 @@ def test_pass_vision_alias_uses_exact_build_raw_field_byte(tmp_path):
         game.profile.canonical_document(source)
 
 
+def test_passing_vision_reads_and_writes_on_6b0f74c0(tmp_path):
+    profile = FakeGame(tmp_path).profile
+    build = '6B0F74C0:40DB1000'
+    before = bytearray(profile.stride)
+    profile.fields['attributes', 'Passing Vision'].encode(before, 25)
+    assert profile.decode(bytes(before), build)['attributes']['Passing Vision'] == 25
+    after, changes, warnings = profile.patch(bytes(before), {'attributes': {'Passing Vision': 75}}, build=build)
+    assert warnings == []
+    assert changes == [{'field': 'Passing Vision', 'category': 'attributes', 'old': 25, 'value': 75}]
+    assert [i for i in range(profile.stride) if after[i] != before[i]] == [0x46E]
+    # A build without its own evidence stays closed.
+    assert 'Passing Vision' not in profile.decode(bytes(before), 'OTHER:BUILD')['attributes']
+
+
 def test_bundled_shoe_catalog_is_build_and_field_scoped():
     catalog = ValueCatalog(Path('config/field_values.json'))
     build = '6AD2E48C:36532000'

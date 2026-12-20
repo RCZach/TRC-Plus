@@ -652,3 +652,42 @@ assert.strictEqual(writes.length,1);
 """
     profile = expand_profile(json.loads(DEFAULT_PROFILE.read_text(encoding='utf-8')))
     subprocess.run(['node', '-e', script], input=json.dumps(profile), text=True, check=True)
+
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='Node.js is needed for the frontend check')
+@pytest.mark.parametrize('build, live', [('6AD2E48C:36532000', True), ('6B0F74C0:40DB1000', True), ('OTHER:BUILD', False)])
+def test_passing_vision_is_live_editable_on_every_build_with_evidence(build, live):
+    from trace_app.app import DEFAULT_PROFILE
+    from trace_app.mappings import expand_profile
+
+    script = r"""
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const source=fs.readFileSync('src/trace_app/ui/app.js','utf8');
+const {profile,build,live}=JSON.parse(fs.readFileSync(0,'utf8'));
+const controls=new Map();
+const element=(tag,text)=>({tag,text,children:[],classList:{toggle(){}},
+ append(...items){this.children.push(...items);},prepend(...items){this.children.unshift(...items);},
+ replaceChildren(...items){this.children=items;},setAttribute(){},checkValidity(){return true;},setCustomValidity(){}});
+const get=id=>{if(!controls.has(id))controls.set(id,element('div'));return controls.get(id);};
+get('field-search').value='';
+const record={player_id:'game-1',attributes:{'Passing Vision':60}};
+const writes=[];
+const context=vm.createContext({$:get,element,showAdvancedFields:false,current:()=>record,category:'attributes',view:'players',selected:'game-1',
+ baseline:{players:[JSON.parse(JSON.stringify(record))]},idKey:()=> 'player_id',profile,fieldValues:{},
+ gameLoaded:true,gameStatus:{build,writable_fields:[['attributes','Passing Vision']]},
+ liveEnabled:true,fieldGroup:'',Option:function(label,value){this.text=label;this.value=value;},
+ cancelLiveTimer(){},dirtyRecords:new Set(),refreshStatus(){},renderList(){},queueLiveEdit:(...args)=>writes.push(args),
+ liveKey:(...parts)=>parts.join('|'),liveTimers:new Map(),setTimeout:()=>0,updateLiveControls(){}});
+vm.runInContext(source.slice(source.indexOf('const categories ='),source.indexOf('function arrangeVitals(')),context);
+vm.runInContext(source.slice(source.indexOf('function arrangeVitals('),source.indexOf('const idKey =')),context);
+vm.runInContext(source.slice(source.indexOf('function renderFields(){'),source.indexOf('const display=')),context);
+context.renderFields();
+const row=get('fields').children.find(row=>row.children[0]?.text==='Passing Vision');
+assert.strictEqual(row.children[0].children.some(c=>String(c.text).endsWith('LOCAL ONLY')),!live);
+const input=row.children.find(c=>c.tag==='input');
+input.value='75';input.oninput();input.onchange();
+assert.deepStrictEqual(writes.map(w=>w.slice(1)),live?[['attributes','Passing Vision',75]]:[]);
+"""
+    profile = expand_profile(json.loads(DEFAULT_PROFILE.read_text(encoding='utf-8')))
+    subprocess.run(['node', '-e', script], input=json.dumps({'profile': profile, 'build': build, 'live': live}),
+                   text=True, check=True)
