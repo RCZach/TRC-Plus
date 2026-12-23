@@ -96,6 +96,17 @@ releases.
 - Do not commit personal rosters, connection settings, recovery logs, or
   machine-specific data. Follow `.gitignore` and packaging exclusions.
 
+## Website export
+
+The Russell Cup website (`../TheRussellCup`) serves the roster export Trace syncs.
+`tests/test_website_export_sample.py` runs a copy of the website's sample export
+through the sync path. Do not edit the copy or loosen the test to make a change
+pass; released versions must keep accepting what the website sends. The website
+also checks its sample against the latest Trace release. Its check uses names in
+`website.py`, `trc.py`, `gameplan.py`, `coaching.py`, `game.py`, `fields.py`,
+`mappings.py` and `signature_catalog.py`, so if you move or rename them, update
+`../TheRussellCup/scripts/check_trace_import.py` too.
+
 ## Packaging and releases
 
 Keep the versions in `pyproject.toml` and `src/trace_app/version.py` aligned.
