@@ -29,9 +29,12 @@ first launch copies existing data from `%LOCALAPPDATA%\TRC+`.
 
 1. Make the changes and update `pyproject.toml` and `src/trace_app/version.py` to
    the same version. The UI reads the exact version from the running server.
-2. Commit the changes and push to the repository.
-3. Create and push the corresponding tag, for example `v0.4.0`.
-4. The **Publish Windows release** GitHub Actions workflow runs the tests, builds
+2. With the website project checked out and current beside this one, as
+   `../TheRussellCup`, run `python -m pytest -q tests/test_website_export_sample.py`.
+   If it says the website sample changed, copy the file it names and rerun.
+3. Commit the changes and push to the repository.
+4. Create and push the corresponding tag, for example `v0.4.0`.
+5. The **Publish Windows release** GitHub Actions workflow runs the tests, builds
    the desktop app and updater, verifies the ZIP, and publishes the release with
    the ZIP, checksum, and generated release notes. Users can then install it.
 
