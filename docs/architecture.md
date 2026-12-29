@@ -48,6 +48,38 @@ exports are not affected. `build_support/reference.json` has the same mislabeled
 column. It is not converted: the layout check ignores it, which keeps Hands
 closed on an unknown build, and the next load on a supported build replaces it.
 
+Six durability labels were also wrong until December 29, 2026. No byte moved;
+only the names changed:
+
+| Byte | Old TRACE name | Game name |
+| --- | --- | --- |
+| `0x45F` | Left Shoulder | Neck |
+| `0x460` | Right Shoulder | Back |
+| `0x461` | Left Elbow | Left Shoulder |
+| `0x462` | Right Elbow | Right Shoulder |
+| `0x463` | Left Hand | Left Elbow |
+| `0x464` | Right Hand | Right Elbow |
+
+The evidence is read-only. On `6B0F74C0:40DB1000`, the code at RVA `0x2A45FE5`
+turns a `PLAYERDATA_ATTRIBUTE_*` name into its position in the pointer table at
+RVA `0x76A2560`. The rating getter `0x41A5A50` takes that ID. IDs 34-49 are Head,
+Neck, Back, Left/Right Shoulder, Left/Right Elbow, Left/Right Hip, Left/Right
+Knee, Left/Right Ankle, Left/Right Foot and Other, and their functions read
+`0x45E`-`0x46D` in that order. The game has no hand durability. All 16 bytes also
+matched the November 22 load from `6AD2E48C:36532000` for 1,423 of 1,423 uniquely
+named players, so that build has the same layout. `6AFF76E7:42B86000` was not
+compared for these bytes; it rests on the unchanged record layout. No durability
+edit has been checked in game.
+
+Rosters saved by older versions use the old names. When a player has a hand
+durability, which only old files have, `canonical_document` renames that
+player's six values together, so each stays with its byte. A player with both
+old and corrected names is rejected, or skipped with a warning during a website
+merge. A hand-made file with only shoulder or elbow values cannot be recognized
+as old; those values are used as named. Website exports contain no durability.
+Mislabeled `build_support` snapshots are ignored for these fields and replaced
+on the next load of a supported build.
+
 The Windows executable defaults to `desktop.py`, which embeds the existing UI
 in a pywebview/WebView2 desktop window. The local server runs on a worker thread
 and stops when the window closes. Downloads use native Save As dialogs, and a
