@@ -235,37 +235,37 @@
             "length": 8
         },
         {
-            "name": "Left Shoulder Durability",
+            "name": "Neck Durability",
             "ui_group": "Durability",
             "offset": "0x45F",
             "length": 8
         },
         {
-            "name": "Right Shoulder Durability",
+            "name": "Back Durability",
             "ui_group": "Durability",
             "offset": "0x460",
             "length": 8
         },
         {
-            "name": "Left Elbow Durability",
+            "name": "Left Shoulder Durability",
             "ui_group": "Durability",
             "offset": "0x461",
             "length": 8
         },
         {
-            "name": "Right Elbow Durability",
+            "name": "Right Shoulder Durability",
             "ui_group": "Durability",
             "offset": "0x462",
             "length": 8
         },
         {
-            "name": "Left Hand Durability",
+            "name": "Left Elbow Durability",
             "ui_group": "Durability",
             "offset": "0x463",
             "length": 8
         },
         {
-            "name": "Right Hand Durability",
+            "name": "Right Elbow Durability",
             "ui_group": "Durability",
             "offset": "0x464",
             "length": 8

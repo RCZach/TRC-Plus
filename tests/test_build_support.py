@@ -206,6 +206,32 @@ def test_reference_with_the_old_hands_byte_never_vouches_for_hands(tmp_path):
     assert json.loads(path.read_text(encoding='utf-8'))['layouts']['attributes/Hands'] == [0x46F, 8, 0, 'bits']
 
 
+def test_reference_with_old_durability_names_never_vouches_for_them(tmp_path):
+    records = save_pinned_reference(tmp_path)
+    path = tmp_path / 'build_support' / 'reference.json'
+    reference = json.loads(path.read_text(encoding='utf-8'))
+    old = {'Left Shoulder': 0x45F, 'Right Shoulder': 0x460, 'Left Elbow': 0x461,
+           'Right Elbow': 0x462, 'Left Hand': 0x463, 'Right Hand': 0x464}
+    column = reference['values']['attributes/Driving Layup']
+    for name in ('Neck', 'Back'):
+        for part in ('layouts', 'values'):
+            del reference[part][f'attributes/{name} Durability']
+    for name, offset in old.items():
+        reference['layouts'][f'attributes/{name} Durability'] = [offset, 8, 0, 'bits']
+        reference['values'][f'attributes/{name} Durability'] = column
+    path.write_text(json.dumps(reference), encoding='utf-8')
+    status = connection(tmp_path, FakeProcess(records, NEW, NEW_ROOT_RVA)).load()['status']
+    writable = {name for category, name in status['writable_fields'] if category == 'attributes'}
+    assert 'Driving Layup' in writable
+    assert not writable & {f'{name} Durability' for name in (*old, 'Neck', 'Back')}
+    # Loading once on a supported build replaces the stale snapshot.
+    connection(tmp_path, FakeProcess(records, PINNED, PINNED_ROOT_RVA)).load()
+    layouts = json.loads(path.read_text(encoding='utf-8'))['layouts']
+    assert layouts['attributes/Neck Durability'] == [0x45F, 8, 0, 'bits']
+    assert layouts['attributes/Left Shoulder Durability'] == [0x461, 8, 0, 'bits']
+    assert 'attributes/Left Hand Durability' not in layouts
+
+
 def test_moved_record_layout_stays_read_only(tmp_path):
     records = save_pinned_reference(tmp_path)
     # Shift everything after the names by one byte, as a layout change would.

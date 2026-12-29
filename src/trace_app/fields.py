@@ -108,6 +108,20 @@ ACCESSORY_ALIASES = {
     'Leg Frequency Paired': 'Is Leg Frequency Paired',
 }
 
+# TRACE 1.3.1 and earlier used the wrong body part for these six bytes
+# (0x45F-0x464). Four old names are also correct names for other bytes, so they
+# cannot be plain aliases: a player's six values are renamed together, and only
+# when a hand name, which the game does not have, shows that they are old.
+OLD_DURABILITY_NAMES = {
+    'Left Shoulder Durability': 'Neck Durability',
+    'Right Shoulder Durability': 'Back Durability',
+    'Left Elbow Durability': 'Left Shoulder Durability',
+    'Right Elbow Durability': 'Right Shoulder Durability',
+    'Left Hand Durability': 'Left Elbow Durability',
+    'Right Hand Durability': 'Right Elbow Durability',
+}
+OLD_DURABILITY_MARKERS = ('Left Hand Durability', 'Right Hand Durability')
+
 
 class RecordProfile:
     def __init__(self, document):
@@ -169,10 +183,32 @@ class RecordProfile:
     def canonical_name(self, category, name):
         return self.aliases.get((category, label_key(name)), name)
 
+    def _rename_old_durability(self, player, conflict_warnings):
+        """Move values saved under TRACE's old durability names to the right names."""
+        if ('attributes', 'Neck Durability') not in self.fields:
+            return
+        present = {label_key(name) for name in player['attributes']}
+        if not present.intersection(map(label_key, OLD_DURABILITY_MARKERS)):
+            return
+        old_names = {label_key(old): new for old, new in OLD_DURABILITY_NAMES.items()}
+        if present.intersection(map(label_key, ('Neck Durability', 'Back Durability'))):
+            # Old and corrected names together: the shared names could mean either byte.
+            message = f'{player["name"]}: old and corrected durability names are mixed'
+            if conflict_warnings is None:
+                raise RosterError(f'{message}; load the game roster again.')
+            conflict_warnings.append(f'{message}; skipped these fields; existing workspace values retained.')
+            affected = set(old_names) | {label_key(new) for new in OLD_DURABILITY_NAMES.values()}
+            player['attributes'] = {name: value for name, value in player['attributes'].items()
+                                    if label_key(name) not in affected}
+            return
+        player['attributes'] = {old_names.get(label_key(name), name): value
+                                for name, value in player['attributes'].items()}
+
     def canonical_document(self, document, *, conflict_warnings=None):
         from .roster import validate_roster
         result = validate_roster(document)
         for player in result['players']:
+            self._rename_old_durability(player, conflict_warnings)
             for category in list(CATEGORIES.values()):
                 for name in list(player[category]):
                     target = self.moves.get((category, label_key(name)))

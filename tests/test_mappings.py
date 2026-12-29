@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import json
 import struct
 from pathlib import Path
@@ -7,6 +8,7 @@ import pytest
 
 from trace_app.app import DEFAULT_PROFILE
 from trace_app.fields import RecordProfile
+from trace_app.game import APPROVED_BUILD_SECTION_LAYOUTS
 from trace_app.mappings import ValueCatalog, expand_profile
 from trace_app.roster import RosterError, validate_roster
 from trace_app.trc import merge_trc_with_scope
@@ -167,6 +169,66 @@ def test_no_attribute_claims_the_reaction_time_byte(tmp_path):
     fields = [field for field in FakeGame(tmp_path).profile.fields.values() if field.category == 'attributes']
     assert 0x470 not in {field.offset for field in fields}
     assert len({field.offset for field in fields}) == len(fields)
+
+
+# The game's own order (PLAYERDATA_ATTRIBUTE_* names and rating getter, 6B0F74C0).
+DURABILITY_ORDER = ('Head', 'Neck', 'Back', 'Left Shoulder', 'Right Shoulder', 'Left Elbow', 'Right Elbow',
+                    'Left Hip', 'Right Hip', 'Left Knee', 'Right Knee', 'Left Ankle', 'Right Ankle',
+                    'Left Foot', 'Right Foot', 'Miscellaneous')
+OLD_DURABILITY = ('Left Shoulder', 'Right Shoulder', 'Left Elbow', 'Right Elbow', 'Left Hand', 'Right Hand')
+
+
+def durability(names, start=60):
+    return {f'{name} Durability': start + index for index, name in enumerate(names)}
+
+
+def durability_document(attributes):
+    return {'players': [{'player_id': 'p', 'name': 'Test Player', 'attributes': attributes}], 'teams': []}
+
+
+def test_durability_names_follow_the_game_order(tmp_path):
+    profile = FakeGame(tmp_path).profile
+    fields = {field.name: field.offset for field in profile.fields.values()
+              if field.category == 'attributes' and field.name.endswith(' Durability')}
+    assert fields == {f'{name} Durability': 0x45E + index for index, name in enumerate(DURABILITY_ORDER)}
+
+
+@pytest.mark.parametrize('build', ('6AD2E48C:36532000', '6AFF76E7:42B86000', '6B0F74C0:40DB1000'))
+def test_corrected_durability_layout_is_the_approved_attributes_section(tmp_path, build):
+    fields = [field for field in FakeGame(tmp_path).profile.fields.values() if field.category == 'attributes']
+    layout = sorted((field.name, field.offset, field.bits, field.shift, field.kind) for field in fields)
+    digest = hashlib.sha256(json.dumps(layout, separators=(',', ':')).encode()).hexdigest()
+    assert digest == APPROVED_BUILD_SECTION_LAYOUTS[build.casefold()]['attributes']
+
+
+def test_old_durability_names_keep_their_bytes(tmp_path):
+    profile = FakeGame(tmp_path).profile
+    canonical = profile.canonical_document(durability_document(durability(OLD_DURABILITY)))
+    values = canonical['players'][0]['attributes']
+    assert values == durability(DURABILITY_ORDER[1:7])
+    # Each value goes back to the byte the older version read it from.
+    after, changes, warnings = profile.patch(bytes(profile.stride), canonical['players'][0])
+    assert warnings == [] and len(changes) == 6
+    assert [value // 3 + 25 for value in after[0x45F:0x465]] == list(range(60, 66))
+    assert profile.canonical_document(canonical) == canonical  # Never renamed twice.
+
+
+def test_corrected_durability_names_are_not_renamed(tmp_path):
+    profile = FakeGame(tmp_path).profile
+    for names in (DURABILITY_ORDER, ('Left Shoulder', 'Right Elbow')):
+        document = durability_document(durability(names))
+        assert profile.canonical_document(document)['players'][0]['attributes'] == durability(names)
+
+
+def test_mixed_old_and_corrected_durability_names_are_never_guessed(tmp_path):
+    profile = FakeGame(tmp_path).profile
+    document = durability_document({**durability(OLD_DURABILITY), 'Neck Durability': 90, 'Speed': 80})
+    with pytest.raises(RosterError, match='durability names are mixed'):
+        profile.canonical_document(document)
+    warnings = []
+    canonical = profile.canonical_document(document, conflict_warnings=warnings)
+    assert canonical['players'][0]['attributes'] == {'Speed': 80}
+    assert len(warnings) == 1
 
 
 def test_bundled_shoe_catalog_is_build_and_field_scoped():
