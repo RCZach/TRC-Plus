@@ -190,6 +190,22 @@ def test_new_build_adapts_automatically_and_writes_through_reviewed_path(tmp_pat
     assert game.profile.fields['advanced', 'FIRSTNAMEVETTED'].decode(record) == 1
 
 
+def test_reference_with_the_old_hands_byte_never_vouches_for_hands(tmp_path):
+    records = save_pinned_reference(tmp_path)
+    path = tmp_path / 'build_support' / 'reference.json'
+    reference = json.loads(path.read_text(encoding='utf-8'))
+    # TRACE 1.3.1 and earlier captured Reaction Time (0x470) under the name Hands.
+    reference['layouts']['attributes/Hands'] = [0x470, 8, 0, 'bits']
+    path.write_text(json.dumps(reference), encoding='utf-8')
+    status = connection(tmp_path, FakeProcess(records, NEW, NEW_ROOT_RVA)).load()['status']
+    writable = {tuple(key) for key in status['writable_fields']}
+    assert ('attributes', 'Hands') not in writable
+    assert ('attributes', 'Driving Layup') in writable  # Its own evidence still opens it.
+    # Loading once on a supported build replaces the stale snapshot.
+    connection(tmp_path, FakeProcess(records, PINNED, PINNED_ROOT_RVA)).load()
+    assert json.loads(path.read_text(encoding='utf-8'))['layouts']['attributes/Hands'] == [0x46F, 8, 0, 'bits']
+
+
 def test_moved_record_layout_stays_read_only(tmp_path):
     records = save_pinned_reference(tmp_path)
     # Shift everything after the names by one byte, as a layout change would.

@@ -17,6 +17,37 @@ before a bulk update. A prior before/after capture reported no changed bytes
 for manual game edits; that inconclusive result does not establish a different
 roster table.
 
+Hands had the same one-byte error until December 29, 2026: TRACE used `0x470`,
+which is Reaction Time. The game's Hands byte is `0x46F`. The 2K updates did not
+move it; the original profile was one byte high for both fields, and only
+Passing Vision was corrected in 0.5.2. The evidence, all read-only:
+
+- `6B0F74C0:40DB1000`: in the executable, the `PLAYERDATA_ATTRIBUTE_*` name list
+  (from RVA `0x716B1CA` for `PassVisionAbility`) and the rating getter
+  `0x41A5A50` (jump table `0x7DCD444`) share one order. All 53 entries from
+  Driving Layup (`0x43C`) to Reaction Time (`0x470`) step one byte at a time.
+  Entry 50 is Pass Vision `0x46E`, 51 is Hands `0x46F`, 52 is Reaction Time
+  `0x470`.
+- `6AD2E48C:36532000`: `0x470` and `0x46E` each matched the 6B0F74C0 snapshot for
+  1,327 of 1,327 unedited, uniquely named players (kappa 1.0), so the bytes on
+  both sides of Hands are the same fields on both builds.
+- `6AFF76E7:42B86000`: in journaled records, `0x470` matched the 6AD2E48C load
+  for 88 of 90 players, and 88 of 90 still held in `0x46F` the value TRACE had
+  written there on 6AD2E48C.
+
+The name order was read directly only on 6B0F74C0; the older builds rest on the
+unchanged record layout. The new byte still needs a one-player in-game
+confirmation before a bulk update.
+
+Existing data needs care. TRACE 0.5.1 wrote Passing Vision to `0x46F` on
+November 7, so the real Hands of players synced then holds that old Passing
+Vision value. Later Hands syncs went to Reaction Time. A workspace or JSON file
+saved from a game load by 1.3.1 or earlier holds Reaction Time under the name
+Hands, so load the game roster again instead of applying such a file. Website
+exports are not affected. `build_support/reference.json` has the same mislabeled
+column. It is not converted: the layout check ignores it, which keeps Hands
+closed on an unknown build, and the next load on a supported build replaces it.
+
 The Windows executable defaults to `desktop.py`, which embeds the existing UI
 in a pywebview/WebView2 desktop window. The local server runs on a worker thread
 and stops when the window closes. Downloads use native Save As dialogs, and a

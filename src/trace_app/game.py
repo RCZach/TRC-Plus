@@ -185,7 +185,9 @@ OBSERVED_BUILD_WRITABLE_FIELDS = {
 # These hashes describe layouts, not individual in-game verification results.
 APPROVED_BUILD_SECTION_LAYOUTS = {
     '6ad2e48c:36532000': {
-        'attributes': 'd3fbbdf134a9735a4cf2b79fa5a8e209209a11ac64a13e860464aa0c47689bd3',
+        # Re-approved by the user on 2026-12-29 for all three builds: Hands moved
+        # from 0x470 (Reaction Time) to 0x46F. Nothing else in the section changed.
+        'attributes': 'fffc3282c5ba928ebac4ef8038095ca4b4d57bf5c04e5dc4d3c001e0fbaceb39',
         'tendencies': '1ce733f432acde2ddbcd82833981e237d4533d7093783dad20cf4fd870ee8acd',
         'badges': '3052a6823311c2e948ae097cdb40371e469acb299af602777464a42842fd4a10',
         'signatures': '0e9d663aee7c993f5414c2144a1b3cbcb33be8fc5ded83369475dee03824e6a6',
