@@ -144,6 +144,31 @@ def test_passing_vision_reads_and_writes_on_6b0f74c0(tmp_path):
     assert 'Passing Vision' not in profile.decode(bytes(before), 'OTHER:BUILD')['attributes']
 
 
+HANDS_BUILDS = ('6AD2E48C:36532000', '6AFF76E7:42B86000', '6B0F74C0:40DB1000')
+
+
+@pytest.mark.parametrize('build', HANDS_BUILDS)
+def test_hands_reads_and_writes_its_own_byte_not_reaction_time(tmp_path, build):
+    profile = FakeGame(tmp_path).profile
+    field = profile.fields['attributes', 'Hands']
+    assert (field.offset, field.bits, field.shift) == (0x46F, 8, 0)
+    before = bytearray(profile.stride)
+    before[0x46E], before[0x46F], before[0x470] = 60, 90, 120  # Vision, Hands, Reaction Time
+    assert profile.decode(bytes(before), build)['attributes']['Hands'] == 55
+    after, changes, warnings = profile.patch(bytes(before), {'attributes': {'Hands': 80}}, build=build)
+    assert warnings == []
+    assert changes == [{'field': 'Hands', 'category': 'attributes', 'old': 55, 'value': 80}]
+    assert [i for i in range(profile.stride) if after[i] != before[i]] == [0x46F]
+    # A build without its own evidence stays closed.
+    assert 'Hands' not in profile.decode(bytes(before), 'OTHER:BUILD')['attributes']
+
+
+def test_no_attribute_claims_the_reaction_time_byte(tmp_path):
+    fields = [field for field in FakeGame(tmp_path).profile.fields.values() if field.category == 'attributes']
+    assert 0x470 not in {field.offset for field in fields}
+    assert len({field.offset for field in fields}) == len(fields)
+
+
 def test_bundled_shoe_catalog_is_build_and_field_scoped():
     catalog = ValueCatalog(Path('config/field_values.json'))
     build = '6AD2E48C:36532000'
